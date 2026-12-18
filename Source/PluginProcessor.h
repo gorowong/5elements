@@ -39,7 +39,6 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
 
-    // Lock-free telemetry for live Bagua glow & active word animation
     std::atomic<float> uiInputLevel { 0.0f };
     std::atomic<float> uiSyllablePhase { 0.0f };
     std::atomic<bool>  uiGateOpen { false };
@@ -56,7 +55,6 @@ private:
     std::atomic<float>* speedParam       = nullptr;
     std::atomic<float>* echoParam        = nullptr;
     std::atomic<float>* dryWetParam      = nullptr;
-    std::atomic<float>* bypassParam      = nullptr;
     std::atomic<float>* autoModeParam    = nullptr;
     std::atomic<float>* sensitivityParam = nullptr;
     std::atomic<float>* wordModeParam    = nullptr;

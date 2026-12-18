@@ -2,7 +2,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <fstream>
 #include <iostream>
 #include <set>
 #include <string>
@@ -43,11 +42,11 @@ int main()
 
     int failures = 0;
 
-    // 1. All 5 Cantonese elements in Talkbox & Miku modes
+    // 1. All 5 Cantonese elements in Talkbox & Vocal Synth modes
     for (int m = 0; m < 2; ++m)
     {
         const auto mode = static_cast<wuxing::VoiceMode>(m);
-        const char* modeName = (m == 0) ? "Talkbox" : "Miku";
+        const char* modeName = (m == 0) ? "Talkbox" : "VocalSynth";
 
         for (int e = 0; e < 5; ++e)
         {
@@ -102,7 +101,7 @@ int main()
         }
     }
 
-    // 2. Auto Mode + Sensitivity check: soft pick triggers at high sensitivity, ignored at low sensitivity
+    // 2. Auto Mode + Sensitivity check
     {
         const auto softPick = makeGuitarTestNote(kSr, 196.0f, 0.35f, 0.028f);
         engine.reset();
@@ -129,7 +128,7 @@ int main()
         }
     }
 
-    // 3. Auto Mode + Sequence (金木水火土 repeat): 6 distinct pick attacks must advance 0->1->2->3->4->0
+    // 3. Auto Mode + Sequence (金木水火土 repeat)
     {
         engine.reset();
         wuxing::EngineParams seqParams;
@@ -162,7 +161,7 @@ int main()
         }
     }
 
-    // 4. Random Word Mode: 16 triggers yield varied elements with zero back-to-back repeats
+    // 4. Random Word Mode
     {
         engine.reset();
         wuxing::EngineParams rndParams;
@@ -197,28 +196,33 @@ int main()
         }
     }
 
-    // 5. Bypass check
+    // 5. Extreme ±24 dB Input & Output Gain stability check (zero NaNs, soft-limited safely <= 1.0)
     {
         engine.reset();
-        wuxing::EngineParams params;
-        params.dryWet = 0.0f;
-        params.bypassed = true;
-        std::vector<float> L = guitarA2;
-        std::vector<float> R = guitarA2;
-        engine.processStereo(L.data(), R.data(), static_cast<int>(L.size()), params);
-        float maxDiff = 0.0f;
-        for (std::size_t i = 0; i < L.size(); ++i)
-            maxDiff = std::max(maxDiff, std::abs(L[i] - guitarA2[i]));
-        if (maxDiff > 1.0e-6f)
+        wuxing::EngineParams hotParams;
+        hotParams.inputGainDb = 24.0f;
+        hotParams.outputVolDb = 24.0f;
+        hotParams.dryWet = 0.5f;
+        std::vector<float> L = guitarA2, R = guitarA2;
+        engine.processStereo(L.data(), R.data(), static_cast<int>(L.size()), hotParams);
+        float maxVal = 0.0f;
+        bool bad = false;
+        for (float v : L)
         {
-            std::cerr << "FAIL bypass check maxDiff=" << maxDiff << "\n";
+            if (!std::isfinite(v)) bad = true;
+            maxVal = std::max(maxVal, std::abs(v));
+        }
+        std::cout << "[Gain24dB] maxVal=" << maxVal << " finite=" << (!bad) << "\n";
+        if (bad || maxVal > 1.01f)
+        {
+            std::cerr << "FAIL +24 dB gain ceiling check\n";
             ++failures;
         }
     }
 
     if (failures == 0)
     {
-        std::cout << "ALL CANTONESE WUXING DSP TESTS (10 ELEMENTS + AUTO/SENS + SEQUENCE + RANDOM + BYPASS) PASSED!\n";
+        std::cout << "ALL 5 ELEMENTS CANTONESE DSP TESTS (10 ELEMENTS + AUTO/SENS + SEQUENCE + RANDOM + ±24dB) PASSED!\n";
         return 0;
     }
     return 1;

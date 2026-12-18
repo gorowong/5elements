@@ -5,7 +5,7 @@ WuXingAudioProcessor::WuXingAudioProcessor()
     : AudioProcessor(BusesProperties()
                          .withInput("Input", juce::AudioChannelSet::stereo(), true)
                          .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts(*this, nullptr, "WuXingState", createParameterLayout())
+      apvts(*this, nullptr, "FiveElementsState", createParameterLayout())
 {
     inputGainParam   = apvts.getRawParameterValue("inputGain");
     outputVolParam   = apvts.getRawParameterValue("outputVol");
@@ -14,7 +14,6 @@ WuXingAudioProcessor::WuXingAudioProcessor()
     speedParam       = apvts.getRawParameterValue("speed");
     echoParam        = apvts.getRawParameterValue("echo");
     dryWetParam      = apvts.getRawParameterValue("dryWet");
-    bypassParam      = apvts.getRawParameterValue("bypass");
     autoModeParam    = apvts.getRawParameterValue("autoMode");
     sensitivityParam = apvts.getRawParameterValue("sensitivity");
     wordModeParam    = apvts.getRawParameterValue("wordMode");
@@ -27,20 +26,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout WuXingAudioProcessor::create
     params.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "inputGain", 1 },
         "Input Gain",
-        juce::NormalisableRange<float>(-12.0f, 24.0f, 0.1f),
+        juce::NormalisableRange<float>(-24.0f, 24.0f, 0.1f),
         0.0f,
         juce::AudioParameterFloatAttributes().withLabel("dB")));
 
     params.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID { "outputVol", 1 },
-        "Output Vol",
-        juce::NormalisableRange<float>(-24.0f, 12.0f, 0.1f),
+        "Output Gain",
+        juce::NormalisableRange<float>(-24.0f, 24.0f, 0.1f),
         0.0f,
         juce::AudioParameterFloatAttributes().withLabel("dB")));
 
     params.push_back(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID { "element", 1 },
-        "WuXing Element",
+        "5 Elements",
         juce::StringArray {
             juce::String::fromUTF8("金 (gam1)"),
             juce::String::fromUTF8("木 (muk6)"),
@@ -55,7 +54,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout WuXingAudioProcessor::create
         "Voice Mode",
         juce::StringArray {
             juce::String::fromUTF8("喉管 Talkbox"),
-            juce::String::fromUTF8("初音 Miku")
+            juce::String::fromUTF8("人聲 Vocal Synth")
         },
         0));
 
@@ -78,11 +77,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout WuXingAudioProcessor::create
         0.88f));
 
     params.push_back(std::make_unique<juce::AudioParameterBool>(
-        juce::ParameterID { "bypass", 1 },
-        "Bypass",
-        false));
-
-    params.push_back(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "autoMode", 1 },
         "Auto Attack Mode",
         false));
@@ -97,7 +91,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout WuXingAudioProcessor::create
         juce::ParameterID { "wordMode", 1 },
         "Word Mode",
         juce::StringArray {
-            juce::String::fromUTF8("指定 Selected"),
+            juce::String::fromUTF8("旋鈕 Selected"),
             juce::String::fromUTF8("順序 金木水火土"),
             juce::String::fromUTF8("隨機 Random")
         },
@@ -152,7 +146,6 @@ void WuXingAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     params.speed       = speedParam->load();
     params.echo        = echoParam->load();
     params.dryWet      = dryWetParam->load();
-    params.bypassed    = (bypassParam->load() > 0.5f);
     params.autoMode    = (autoModeParam->load() > 0.5f);
     params.sensitivity = sensitivityParam->load();
     params.wordMode    = static_cast<wuxing::WordOrderMode>(juce::jlimit(0, 2, static_cast<int>(std::lround(wordModeParam->load()))));

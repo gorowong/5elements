@@ -9,9 +9,8 @@
 namespace wuxing
 {
 
-// Authentic 五行相生相剋 (Generating & Overcoming Cycle) 5-Way Rotary Selector
+// Authentic Woodblock-Printed 五行相生相剋 Diagram + Central Vintage Guitar Chicken-Head 5-Way Rotary Switch
 // Layout: 木 (top), 火 (upper-left), 土 (lower-left), 金 (lower-right), 水 (upper-right)
-// Outer curved 生 arrows (counter-clockwise) + Inner star 剋 arrows + Tactile Feng Shui Rotary Knob in center
 class BaguaSelectorComponent : public juce::Component
 {
 public:
@@ -46,45 +45,34 @@ public:
         const float R = std::min(bounds.getWidth(), bounds.getHeight()) * 0.5f;
         const auto& themes = getElementThemes();
         const int displayIdx = (wordOrderMode == 0) ? selectedIndex : liveActiveElement;
-        const auto& activeTheme = themes[static_cast<std::size_t>(displayIdx)];
 
-        // 1. Radiant Feng Shui element aura behind the Luopan
-        const float pulse = gateOpen ? (0.45f + 0.35f * liveLevel) : 0.28f;
-        juce::ColourGradient aura(juce::Colour(activeTheme.glowArgb).withAlpha(pulse), centre.x, centre.y,
-                                  juce::Colour(activeTheme.primaryArgb).withAlpha(0.0f), centre.x + R, centre.y, true);
-        g.setGradientFill(aura);
-        g.fillEllipse(centre.x - R, centre.y - R, R * 2.0f, R * 2.0f);
-
-        // 2. Dark lacquer Feng Shui Luopan plate with ornate gold rim & subtle 8 Bagua trigrams
+        // 1. Weathered woodblock double outer circle printed directly onto the aged scripture paper
         const float plateR = R * 0.96f;
-        g.setColour(juce::Colours::black.withAlpha(0.46f));
-        g.fillEllipse(centre.x - plateR + 3.0f, centre.y - plateR + 5.0f, plateR * 2.0f, plateR * 2.0f);
-
-        juce::ColourGradient plateGrad(juce::Colour(0xFF54140B), centre.x, centre.y - plateR,
-                                       juce::Colour(0xFF1E0503), centre.x, centre.y + plateR, false);
-        g.setGradientFill(plateGrad);
+        g.setColour(juce::Colour(0x24E8D4AE));
         g.fillEllipse(centre.x - plateR, centre.y - plateR, plateR * 2.0f, plateR * 2.0f);
 
-        g.setColour(juce::Colour(0xFFFFD86B));
-        g.drawEllipse(centre.x - plateR, centre.y - plateR, plateR * 2.0f, plateR * 2.0f, 3.0f);
-        g.setColour(juce::Colour(0xFFB37A1E).withAlpha(0.75f));
-        g.drawEllipse(centre.x - plateR * 0.88f, centre.y - plateR * 0.88f, plateR * 1.76f, plateR * 1.76f, 1.2f);
+        g.setColour(juce::Colour(0xBA2B1B10));
+        g.drawEllipse(centre.x - plateR, centre.y - plateR, plateR * 2.0f, plateR * 2.0f, 2.3f);
+        g.setColour(juce::Colour(0x782B1B10));
+        g.drawEllipse(centre.x - plateR * 0.95f, centre.y - plateR * 0.95f, plateR * 1.90f, plateR * 1.90f, 1.0f);
+        g.setColour(juce::Colour(0x662B1B10));
+        g.drawEllipse(centre.x - plateR * 0.84f, centre.y - plateR * 0.84f, plateR * 1.68f, plateR * 1.68f, 1.1f);
 
-        // Subtle Bagua trigrams around outer rim
+        // Faint woodblock Bagua trigrams around outer ring
         static constexpr int kTrigrams[8] = { 0b111, 0b011, 0b101, 0b001, 0b110, 0b010, 0b100, 0b000 };
-        const float triRadius = plateR * 0.93f;
+        const float triRadius = plateR * 0.895f;
         for (int i = 0; i < 8; ++i)
         {
             const float a = -juce::MathConstants<float>::halfPi + juce::MathConstants<float>::twoPi * static_cast<float>(i) / 8.0f;
             juce::Graphics::ScopedSaveState state(g);
             g.addTransform(juce::AffineTransform::rotation(a + juce::MathConstants<float>::halfPi, centre.x, centre.y));
             const float yBase = centre.y - triRadius;
-            const float barW = plateR * 0.115f;
-            const float barH = 1.8f;
-            g.setColour(juce::Colour(0xFFF3CA62).withAlpha(0.55f));
+            const float barW = plateR * 0.11f;
+            const float barH = 1.9f;
+            g.setColour(juce::Colour(0x882B1B10));
             for (int line = 0; line < 3; ++line)
             {
-                const float ly = yBase + (static_cast<float>(line) - 1.0f) * 3.4f;
+                const float ly = yBase + (static_cast<float>(line) - 1.0f) * 3.5f;
                 if (((kTrigrams[i] >> line) & 1) != 0)
                     g.fillRect(centre.x - barW * 0.5f, ly, barW, barH);
                 else
@@ -96,66 +84,54 @@ public:
             }
         }
 
-        const float ringR = plateR * 0.65f;
-        const float medR  = plateR * 0.195f;
+        const float ringR = plateR * 0.64f;
+        const float medR  = plateR * 0.185f;
+        static constexpr std::array<int, 5> kShengCycle = { 1, 3, 4, 0, 2 }; // 木->火->土->金->水->木
 
-        // Generating cycle order (counter-clockwise on screen): 木(1) -> 火(3) -> 土(4) -> 金(0) -> 水(2) -> 木(1)
-        static constexpr std::array<int, 5> kShengCycle = { 1, 3, 4, 0, 2 };
-
-        // 3. Outer Curved Generating Cycle Arrows (相生: 木->火->土->金->水->木)
+        // 2. Outer Curved Generating Cycle Arrows (相生) in Sumi-e ink & cinnabar highlight
         for (int s = 0; s < 5; ++s)
         {
             const int fromEl = kShengCycle[static_cast<std::size_t>(s)];
             const int toEl   = kShengCycle[static_cast<std::size_t>((s + 1) % 5)];
             const float aStart = getElementAngle(fromEl);
-            const float aEnd   = aStart - juce::MathConstants<float>::twoPi / 5.0f; // -72 deg CCW
+            const float aEnd   = aStart - juce::MathConstants<float>::twoPi / 5.0f;
             const float padAngle = 0.34f;
             const float arcFrom = aStart - padAngle;
             const float arcTo   = aEnd + padAngle + 0.06f;
-
-            const bool highlight = (fromEl == selectedIndex || toEl == selectedIndex);
+            const bool hi = (fromEl == displayIdx || toEl == displayIdx);
 
             juce::Path arc;
-            const int segs = 16;
+            constexpr int segs = 16;
             for (int k = 0; k <= segs; ++k)
             {
-                const float frac = static_cast<float>(k) / static_cast<float>(segs);
-                const float ang = arcFrom + (arcTo - arcFrom) * frac;
+                const float ang = arcFrom + (arcTo - arcFrom) * (static_cast<float>(k) / static_cast<float>(segs));
                 const float px = centre.x + std::cos(ang) * ringR;
                 const float py = centre.y + std::sin(ang) * ringR;
                 if (k == 0) arc.startNewSubPath(px, py);
                 else        arc.lineTo(px, py);
             }
 
-            g.setColour(highlight ? juce::Colour(0xFFFFE57F) : juce::Colour(0xFFC9983A).withAlpha(0.72f));
-            g.strokePath(arc, juce::PathStrokeType(highlight ? 4.2f : 3.2f, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
+            const auto col = hi ? juce::Colour(0xF09E2116) : juce::Colour(0xB2362314);
+            g.setColour(col);
+            g.strokePath(arc, juce::PathStrokeType(hi ? 4.4f : 3.4f, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
 
-            // Arrowhead at arcTo pointing counter-clockwise (tangent angle = arcTo - pi/2)
-            const juce::Point<float> tip(centre.x + std::cos(arcTo - 0.06f) * ringR,
-                                         centre.y + std::sin(arcTo - 0.06f) * ringR);
-            const float tang = arcTo - juce::MathConstants<float>::halfPi;
-            drawArrowHead(g, tip, tang, highlight ? 8.5f : 7.0f,
-                          highlight ? juce::Colour(0xFFFFE57F) : juce::Colour(0xFFC9983A));
+            const juce::Point<float> tip(centre.x + std::cos(arcTo - 0.05f) * ringR,
+                                         centre.y + std::sin(arcTo - 0.05f) * ringR);
+            drawArrowHead(g, tip, arcTo - juce::MathConstants<float>::halfPi, hi ? 8.8f : 7.5f, col);
 
-            // Embossed 「生」 label just outside the midpoint of each curved arrow
             const float midA = 0.5f * (aStart + aEnd);
-            const float lblR = ringR + 15.5f;
+            const float lblR = ringR + 16.5f;
             const float lx = centre.x + std::cos(midA) * lblR;
             const float ly = centre.y + std::sin(midA) * lblR;
-            drawElderMemeText(g, juce::String::fromUTF8("生"),
+            drawWoodblockText(g, juce::String::fromUTF8("生"),
                               { lx - 10.0f, ly - 10.0f, 20.0f, 20.0f },
-                              makeCjkFont(13.0f, true),
-                              juce::Colour(0xFFFFF8C8), juce::Colour(0xFFFFC947),
-                              juce::Colour(0xFF470804), 1.1f);
+                              makeCjkFont(13.5f, true),
+                              hi ? juce::Colour(0xFF9E2116) : juce::Colour(0xFF2A180D));
         }
 
-        // 4. Inner Star Overcoming Cycle Arrows (相剋: 木->土->水->火->金->木)
+        // 3. Inner Star Overcoming Cycle Arrows (相剋)
         static constexpr std::array<std::pair<int, int>, 5> kKePairs = {{
-            { 1, 4 }, // 木 剋 土
-            { 4, 2 }, // 土 剋 水
-            { 2, 3 }, // 水 剋 火
-            { 3, 0 }, // 火 剋 金
-            { 0, 1 }  // 金 剋 木
+            { 1, 4 }, { 4, 2 }, { 2, 3 }, { 3, 0 }, { 0, 1 }
         }};
 
         for (const auto& pair : kKePairs)
@@ -163,31 +139,26 @@ public:
             const auto pFrom = getMedallionCenter(centre, ringR, pair.first);
             const auto pTo   = getMedallionCenter(centre, ringR, pair.second);
             auto dir = pTo - pFrom;
-            const float len = std::max(1.0f, dir.getDistanceFromOrigin());
-            dir /= len;
+            dir /= std::max(1.0f, dir.getDistanceFromOrigin());
 
             const auto startPt = pFrom + dir * (medR + 4.0f);
-            const auto endPt   = pTo   - dir * (medR + 7.0f);
-            const bool activeKe = (pair.first == selectedIndex);
+            const auto endPt   = pTo   - dir * (medR + 7.5f);
+            const bool hi = (pair.first == displayIdx);
 
-            g.setColour(activeKe ? juce::Colour(0xFFFF6E40).withAlpha(0.92f)
-                                 : juce::Colour(0xFFE0B45A).withAlpha(0.45f));
-            g.drawLine(startPt.x, startPt.y, endPt.x, endPt.y, activeKe ? 2.2f : 1.5f);
+            const auto col = hi ? juce::Colour(0xE89E2116) : juce::Colour(0x7A301E12);
+            g.setColour(col);
+            g.drawLine(startPt.x, startPt.y, endPt.x, endPt.y, hi ? 2.2f : 1.5f);
+            drawArrowHead(g, endPt + dir * 3.0f, std::atan2(dir.y, dir.x), hi ? 7.2f : 6.0f, col);
 
-            const float angle = std::atan2(dir.y, dir.x);
-            drawArrowHead(g, endPt + dir * 3.0f, angle, activeKe ? 7.2f : 5.8f,
-                          activeKe ? juce::Colour(0xFFFF6E40) : juce::Colour(0xFFE0B45A).withAlpha(0.75f));
-
-            // Small 「剋」 glyph near the origin of each star line
-            const auto kePos = pFrom + dir * (medR + 14.0f) + juce::Point<float>(-dir.y, dir.x) * 8.5f;
-            g.setFont(makeCjkFont(11.0f, true));
-            g.setColour(activeKe ? juce::Colour(0xFFFFD180) : juce::Colour(0xFFE8C882).withAlpha(0.75f));
+            const auto kePos = pFrom + dir * (medR + 14.5f) + juce::Point<float>(-dir.y, dir.x) * 8.5f;
+            g.setFont(makeCjkFont(11.5f, true));
+            g.setColour(hi ? juce::Colour(0xFF9E2116) : juce::Colour(0xB8301C0F));
             g.drawText(juce::String::fromUTF8("剋"),
                        juce::Rectangle<float>(kePos.x - 8.0f, kePos.y - 8.0f, 16.0f, 16.0f),
                        juce::Justification::centred, false);
         }
 
-        // 5. Five Element Medallions (木 top, 火 upper-left, 土 lower-left, 金 lower-right, 水 upper-right)
+        // 4. Five Mineral-Ink Woodblock Element Medallions (木, 火, 土, 金, 水)
         for (int i = 0; i < 5; ++i)
         {
             const auto pos = getMedallionCenter(centre, ringR, i);
@@ -196,106 +167,56 @@ public:
 
             if (active)
             {
-                g.setColour(juce::Colour(th.glowArgb).withAlpha(0.65f));
-                g.fillEllipse(pos.x - medR - 5.0f, pos.y - medR - 5.0f, (medR + 5.0f) * 2.0f, (medR + 5.0f) * 2.0f);
+                g.setColour(juce::Colour(0xDD9E2116));
+                g.drawEllipse(pos.x - medR - 4.0f, pos.y - medR - 4.0f, (medR + 4.0f) * 2.0f, (medR + 4.0f) * 2.0f, 2.2f);
             }
 
-            // Classic 五行 lacquer medallion (金 gets gleaming silver-gold sheen!)
-            juce::Colour baseCol = (i == 0) ? juce::Colour(0xFFD6D8DE) : juce::Colour(th.primaryArgb);
-            juce::ColourGradient medGrad(active ? baseCol.brighter(0.35f) : baseCol.darker(0.35f),
-                                         pos.x, pos.y - medR,
-                                         active ? baseCol.darker(0.18f) : baseCol.darker(0.68f),
-                                         pos.x, pos.y + medR, false);
-            g.setGradientFill(medGrad);
+            g.setColour(active ? juce::Colour(th.inkArgb) : juce::Colour(th.washArgb));
             g.fillEllipse(pos.x - medR, pos.y - medR, medR * 2.0f, medR * 2.0f);
 
-            g.setColour(active ? juce::Colour(0xFFFFF9C4) : juce::Colour(0xFFC9983A));
-            g.drawEllipse(pos.x - medR, pos.y - medR, medR * 2.0f, medR * 2.0f, active ? 3.0f : 1.6f);
+            g.setColour(active ? juce::Colour(0xFF9E1F16) : juce::Colour(th.inkArgb));
+            g.drawEllipse(pos.x - medR, pos.y - medR, medR * 2.0f, medR * 2.0f, active ? 2.8f : 2.1f);
 
-            const auto kanjiRect = juce::Rectangle<float>(pos.x - medR, pos.y - medR * 0.88f, medR * 2.0f, medR * 1.24f);
-            drawElderMemeText(g,
+            g.setColour(juce::Colour(th.inkArgb).withAlpha(0.45f));
+            g.drawEllipse(pos.x - medR + 3.5f, pos.y - medR + 3.5f, (medR - 3.5f) * 2.0f, (medR - 3.5f) * 2.0f, 0.9f);
+
+            const auto kanjiRect = juce::Rectangle<float>(pos.x - medR, pos.y - medR * 0.86f, medR * 2.0f, medR * 1.24f);
+            drawWoodblockText(g,
                               juce::String::fromUTF8(th.kanji),
                               kanjiRect,
-                              makeCjkFont(medR * 1.08f, true),
-                              active ? juce::Colour(0xFFFFFFFF) : juce::Colour(0xFFFFEAB0),
-                              active ? juce::Colour(0xFFFFDE59) : juce::Colour(0xFFC99D3B),
-                              juce::Colour(0xFF3E0803),
-                              active ? 1.8f : 1.2f);
+                              makeCjkFont(medR * 1.12f, true),
+                              active ? juce::Colour(0xFFF8EDD4) : juce::Colour(0xFF1F130A));
 
-            g.setFont(juce::Font(juce::FontOptions(medR * 0.42f, juce::Font::bold)));
-            g.setColour(active ? (i == 0 ? juce::Colour(0xFF2B1206) : juce::Colours::white)
-                               : juce::Colour(0xFFFAE5B5));
+            g.setFont(juce::Font(juce::FontOptions(medR * 0.40f, juce::Font::bold)));
+            g.setColour(active ? juce::Colour(0xFFF0DEC0) : juce::Colour(0xFF3A2414));
             g.drawText(th.jyutping,
-                       juce::Rectangle<float>(pos.x - medR, pos.y + medR * 0.24f, medR * 2.0f, medR * 0.60f),
+                       juce::Rectangle<float>(pos.x - medR, pos.y + medR * 0.25f, medR * 2.0f, medR * 0.58f),
                        juce::Justification::centred, false);
         }
 
-        // 6. CENTRAL 5-POSITION FENG SHUI ROTARY KNOB right in the middle of the pentagram!
-        const float knobR = plateR * 0.255f;
-        const float targetAngle = getElementAngle(selectedIndex);
-
-        // Detent tick marks around center rotary collar
+        // 5. Detent ink notches + CENTRAL VINTAGE GUITAR CHICKEN-HEAD 5-WAY ROTARY SWITCH!
+        const float knobR = plateR * 0.27f;
         for (int i = 0; i < 5; ++i)
         {
             const float a = getElementAngle(i);
-            const float r1 = knobR + 3.0f;
-            const float r2 = knobR + 8.5f;
+            const float r1 = knobR * 1.02f;
+            const float r2 = knobR * 1.24f;
             const bool isSel = (i == displayIdx);
-            g.setColour(isSel ? juce::Colour(0xFFFFF176) : juce::Colour(0xFFC9983A).withAlpha(0.7f));
+            g.setColour(isSel ? juce::Colour(0xFFA82217) : juce::Colour(0xCC362214));
             g.drawLine(centre.x + std::cos(a) * r1, centre.y + std::sin(a) * r1,
                        centre.x + std::cos(a) * r2, centre.y + std::sin(a) * r2,
-                       isSel ? 3.0f : 1.6f);
+                       isSel ? 3.2f : 1.9f);
         }
 
-        // Knob shadow
-        g.setColour(juce::Colours::black.withAlpha(0.55f));
-        g.fillEllipse(centre.x - knobR + 2.0f, centre.y - knobR + 4.0f, knobR * 2.0f, knobR * 2.0f);
+        // Brass bushing & subtle cinnabar voice-activity glow ring under the chicken-head knob
+        const float bushR = knobR * 0.88f;
+        g.setColour(gateOpen ? juce::Colour(0x58B02416) : juce::Colour(0x2228180C));
+        g.fillEllipse(centre.x - bushR, centre.y - bushR, bushR * 2.0f, bushR * 2.0f);
+        g.setColour(juce::Colour(0xCC8B6935));
+        g.drawEllipse(centre.x - bushR, centre.y - bushR, bushR * 2.0f, bushR * 2.0f, 1.8f);
 
-        // Imperial Brass Feng Shui Rotary Knob body
-        juce::ColourGradient knobGrad(juce::Colour(0xFFFFF5B0), centre.x - knobR, centre.y - knobR,
-                                      juce::Colour(0xFF7D4B09), centre.x + knobR, centre.y + knobR, false);
-        knobGrad.addColour(0.48, juce::Colour(0xFFDDA536));
-        g.setGradientFill(knobGrad);
-        g.fillEllipse(centre.x - knobR, centre.y - knobR, knobR * 2.0f, knobR * 2.0f);
-        g.setColour(juce::Colour(0xFF4D2103));
-        g.drawEllipse(centre.x - knobR, centre.y - knobR, knobR * 2.0f, knobR * 2.0f, 2.0f);
-
-        // Inner crimson-lacquer cap (pulses gently when guitar triggers voice!)
-        const float capR = knobR * 0.74f;
-        juce::ColourGradient capGrad(gateOpen ? juce::Colour(activeTheme.primaryArgb).brighter(0.25f) : juce::Colour(0xFF7D1B0E),
-                                     centre.x, centre.y - capR,
-                                     juce::Colour(0xFF2E0704), centre.x, centre.y + capR, false);
-        g.setGradientFill(capGrad);
-        g.fillEllipse(centre.x - capR, centre.y - capR, capR * 2.0f, capR * 2.0f);
-        g.setColour(juce::Colour(0xFFFFE58A));
-        g.drawEllipse(centre.x - capR, centre.y - capR, capR * 2.0f, capR * 2.0f, 1.5f);
-
-        // Rotating sculpted pointer arrow on the central rotary knob pointing to active element!
-        {
-            juce::Graphics::ScopedSaveState state(g);
-            g.addTransform(juce::AffineTransform::rotation(targetAngle + juce::MathConstants<float>::halfPi, centre.x, centre.y));
-
-            juce::Path pointer;
-            pointer.startNewSubPath(centre.x, centre.y - knobR - 4.0f);
-            pointer.lineTo(centre.x - 6.5f, centre.y - knobR * 0.35f);
-            pointer.lineTo(centre.x + 6.5f, centre.y - knobR * 0.35f);
-            pointer.closeSubPath();
-
-            g.setColour(juce::Colour(0xFFFF2D16));
-            g.fillPath(pointer);
-            g.setColour(juce::Colour(0xFFFFF5B8));
-            g.strokePath(pointer, juce::PathStrokeType(1.3f));
-        }
-
-        // Center 「五行」 calligraphy embossed on the rotary cap
-        drawElderMemeText(g,
-                          juce::String::fromUTF8("五行"),
-                          juce::Rectangle<float>(centre.x - capR, centre.y - capR * 0.65f, capR * 2.0f, capR * 1.3f),
-                          makeCjkFont(capR * 0.78f, true),
-                          juce::Colour(0xFFFFFACC),
-                          juce::Colour(0xFFFFC93B),
-                          juce::Colour(0xFF470804),
-                          1.3f);
+        const float targetAngle = getElementAngle(selectedIndex) + juce::MathConstants<float>::halfPi;
+        FengShuiLookAndFeel::drawChickenHeadKnob(g, centre, knobR * 1.12f, targetAngle, true);
     }
 
     void mouseDown(const juce::MouseEvent& e) override
@@ -304,7 +225,7 @@ public:
         const auto centre = bounds.getCentre();
         const float R = std::min(bounds.getWidth(), bounds.getHeight()) * 0.5f;
         const float plateR = R * 0.96f;
-        const float knobR = plateR * 0.28f;
+        const float knobR = plateR * 0.30f;
 
         dragStartY = e.position.y;
         dragStartCyclePos = elementToCyclePos(selectedIndex);
@@ -316,7 +237,7 @@ public:
         }
 
         draggingCenterKnob = false;
-        selectNearestToPoint(e.position, centre, plateR * 0.65f);
+        selectNearestToPoint(e.position, centre, plateR * 0.64f);
     }
 
     void mouseDrag(const juce::MouseEvent& e) override
@@ -325,7 +246,6 @@ public:
         const auto centre = bounds.getCentre();
         if (draggingCenterKnob)
         {
-            // Dragging vertically OR radially around the rotary knob snaps between the 5 detents!
             if (e.position.getDistanceFrom(centre) > 22.0f)
             {
                 selectNearestToPoint(e.position, centre, bounds.getWidth() * 0.32f);
@@ -343,7 +263,6 @@ public:
     {
         if (draggingCenterKnob && e.getDistanceFromDragStart() < 5.0f)
         {
-            // Quick click on central rotary knob steps cleanly to the next 五行 element along 生!
             const int nextCycle = (elementToCyclePos(selectedIndex) + 1) % 5;
             selectIndex(cyclePosToElement(nextCycle));
         }
@@ -372,31 +291,30 @@ private:
         g.fillPath(head);
     }
 
-    // Authentic 五行相生 visual angles:
-    // 木(1): -90° (Top), 火(3): -162° (Upper-Left), 土(4): +126° (Lower-Left), 金(0): +54° (Lower-Right), 水(2): -18° (Upper-Right)
+    // 木(1): -90° Top, 火(3): -162° Upper-Left, 土(4): +126° Lower-Left, 金(0): +54° Lower-Right, 水(2): -18° Upper-Right
     static float getElementAngle(int elIdx)
     {
         constexpr float deg2rad = juce::MathConstants<float>::pi / 180.0f;
         switch (elIdx)
         {
-            case 1: return  -90.0f * deg2rad; // 木
-            case 3: return -162.0f * deg2rad; // 火
-            case 4: return  126.0f * deg2rad; // 土
-            case 0: return   54.0f * deg2rad; // 金
-            case 2: return  -18.0f * deg2rad; // 水
+            case 1: return  -90.0f * deg2rad;
+            case 3: return -162.0f * deg2rad;
+            case 4: return  126.0f * deg2rad;
+            case 0: return   54.0f * deg2rad;
+            case 2: return  -18.0f * deg2rad;
             default: return -90.0f * deg2rad;
         }
     }
 
     static int elementToCyclePos(int elIdx)
     {
-        static constexpr std::array<int, 5> map = { 3, 0, 4, 1, 2 }; // 金=3, 木=0, 水=4, 火=1, 土=2
+        static constexpr std::array<int, 5> map = { 3, 0, 4, 1, 2 };
         return map[static_cast<std::size_t>(juce::jlimit(0, 4, elIdx))];
     }
 
     static int cyclePosToElement(int pos)
     {
-        static constexpr std::array<int, 5> rev = { 1, 3, 4, 0, 2 }; // 木, 火, 土, 金, 水
+        static constexpr std::array<int, 5> rev = { 1, 3, 4, 0, 2 };
         return rev[static_cast<std::size_t>(juce::jlimit(0, 4, pos))];
     }
 

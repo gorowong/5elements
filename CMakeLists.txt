@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(WuXingEffect VERSION 1.0.0 LANGUAGES C CXX)
+project(FiveElements VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,66 +21,64 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
-set(WUXING_FORMATS VST3 Standalone)
+set(FIVE_ELEMENTS_FORMATS VST3 Standalone)
 if(APPLE)
-    list(APPEND WUXING_FORMATS AU)
+    list(APPEND FIVE_ELEMENTS_FORMATS AU)
 endif()
 
-juce_add_plugin(WuXingEffect
-    COMPANY_NAME "WuXing Band Lab"
-    BUNDLE_ID "com.wuxingband.wuxingeffect"
+juce_add_plugin(FiveElements
+    COMPANY_NAME "5 Elements Band Lab"
+    BUNDLE_ID "com.fiveelementsband.fiveelements"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     COPY_PLUGIN_AFTER_BUILD FALSE
-    PLUGIN_MANUFACTURER_CODE WxBd
-    PLUGIN_CODE WxFx
-    FORMATS ${WUXING_FORMATS}
-    PRODUCT_NAME "WuXing Effect"
+    PLUGIN_MANUFACTURER_CODE FeBd
+    PLUGIN_CODE FeFx
+    FORMATS ${FIVE_ELEMENTS_FORMATS}
+    PRODUCT_NAME "5 Elements"
     VST3_CATEGORIES "Fx" "Filter" "Pitch Shift"
     AU_MAIN_TYPE kAudioUnitType_Effect
 )
 
-juce_add_binary_data(WuXingAssets
-    HEADER_NAME "WuXingBinaryData.h"
-    NAMESPACE WuXingBinaryData
+juce_add_binary_data(FiveElementsAssets
+    HEADER_NAME "FiveElementsBinaryData.h"
+    NAMESPACE FiveElementsBinaryData
     SOURCES
-        assets/wuxing_bg.jpg
+        assets/ancient_scripture_bg.jpg
 )
 
-target_sources(WuXingEffect
+target_sources(FiveElements
     PRIVATE
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp
 )
 
-target_include_directories(WuXingEffect
+target_include_directories(FiveElements
     PRIVATE
         Source
         Source/DSP
         Source/GUI
 )
 
-target_compile_definitions(WuXingEffect
+target_compile_definitions(FiveElements
     PUBLIC
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0
-        JUCE_DISPLAY_SPLASH_SCREEN=0
 )
 
 if(MSVC)
-    # Critical so Traditional Chinese UTF-8 literals compile cleanly on Windows MSVC
-    target_compile_options(WuXingEffect PRIVATE /utf-8 /W3)
+    target_compile_options(FiveElements PRIVATE /utf-8 /W3)
 else()
-    target_compile_options(WuXingEffect PRIVATE -Wall -Wextra -Wno-unused-parameter)
+    target_compile_options(FiveElements PRIVATE -Wall -Wextra -Wno-unused-parameter)
 endif()
 
-target_link_libraries(WuXingEffect
+target_link_libraries(FiveElements
     PRIVATE
-        WuXingAssets
+        FiveElementsAssets
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC
@@ -89,11 +87,10 @@ target_link_libraries(WuXingEffect
         juce::juce_recommended_warning_flags
 )
 
-# Standalone C++ DSP verification test (zero JUCE dependency, fast headless audio check)
-add_executable(WuXingDspTest Tests/DspSmokeTest.cpp)
-target_include_directories(WuXingDspTest PRIVATE Source/DSP)
+add_executable(FiveElementsDspTest Tests/DspSmokeTest.cpp)
+target_include_directories(FiveElementsDspTest PRIVATE Source/DSP)
 if(MSVC)
-    target_compile_options(WuXingDspTest PRIVATE /utf-8 /W3)
+    target_compile_options(FiveElementsDspTest PRIVATE /utf-8 /W3)
 else()
-    target_compile_options(WuXingDspTest PRIVATE -Wall -Wextra)
+    target_compile_options(FiveElementsDspTest PRIVATE -Wall -Wextra)
 endif()

@@ -13,8 +13,8 @@ namespace wuxing
 
 enum class VoiceMode : int
 {
-    Talkbox = 0, // 喉管模式: raw guitar signal excited through Cantonese vocal tract (works on chords!)
-    Miku    = 1  // 初音模式: Korg Miku style monophonic pitch-tracked bright Cantonese vocal synth
+    Talkbox    = 0, // 喉管模式: raw guitar signal excited through Cantonese vocal tract (works on chords!)
+    VocalSynth = 1  // 人聲合成: monophonic pitch-tracked bright Cantonese vocal synthesizer
 };
 
 enum class WordOrderMode : int
@@ -26,17 +26,16 @@ enum class WordOrderMode : int
 
 struct EngineParams
 {
-    float inputGainDb      = 0.0f;                   // -12 .. +24 dB
-    float outputVolDb      = 0.0f;                   // -24 .. +12 dB
-    Element element        = Element::Jin;           // 金 木 水 火 土 (rotary knob selection)
+    float inputGainDb      = 0.0f;                    // -24 .. +24 dB
+    float outputVolDb      = 0.0f;                    // -24 .. +24 dB
+    Element element        = Element::Jin;            // 金 木 水 火 土 (rotary knob selection)
     VoiceMode mode         = VoiceMode::Talkbox;
-    float speed            = 0.35f;                  // 0 = One-Shot, 0.03..1.0 = 1.15..7.5 Hz repeat on sustain
-    float echo             = 0.25f;                  // 0..1 simple echo amount
-    float dryWet           = 1.0f;                   // 0 = pure dry guitar, 1 = full 五行 effect
-    bool bypassed          = false;
-    bool autoMode          = false;                  // Auto-wah style input-attack trigger mode (no sustain loop)
-    float sensitivity      = 0.55f;                  // 0..1 input attack trigger sensitivity
-    WordOrderMode wordMode = WordOrderMode::Selected;// 0=Selected, 1=Sequence(金木水火土), 2=Random
+    float speed            = 0.35f;                   // 0 = One-Shot, 0.03..1.0 = 1.15..7.5 Hz repeat on sustain
+    float echo             = 0.25f;                   // 0..1 simple echo amount
+    float dryWet           = 1.0f;                    // 0 = pure dry guitar, 1 = full 5 Elements effect
+    bool autoMode          = false;                   // Auto-wah style input-attack trigger mode (no sustain loop)
+    float sensitivity      = 0.55f;                   // 0..1 input attack trigger sensitivity
+    WordOrderMode wordMode = WordOrderMode::Selected; // 0=Selected, 1=Sequence(金木水火土), 2=Random
 };
 
 struct TelemetrySnapshot
@@ -60,8 +59,8 @@ public:
         echoR.prepare(sampleRate);
         exciterHp.prepare(sampleRate);
         exciterHp.setParams(95.0f, 0.707f);
-        mikuBrightLp.prepare(sampleRate);
-        mikuBrightLp.setParams(6200.0f, 0.707f);
+        synthBrightLp.prepare(sampleRate);
+        synthBrightLp.setParams(6200.0f, 0.707f);
 
         // Envelope follower coefficients
         fastAtk = coeffFromMs(2.0f);
@@ -81,7 +80,7 @@ public:
         echoL.reset();
         echoR.reset();
         exciterHp.reset();
-        mikuBrightLp.reset();
+        synthBrightLp.reset();
 
         envFast = 0.0f;
         envSlow = 0.0f;
@@ -107,13 +106,13 @@ public:
         lastWordMode = WordOrderMode::Selected;
         activeElement = Element::Jin;
         seqCursor = -1;
-        wordRng = 0x57584E47u; // "WXNG"
+        wordRng = 0x454C4535u;
     }
 
     void processStereo(float* left, float* right, int numSamples, const EngineParams& p)
     {
-        const float targetInGain  = dbToLinear(std::clamp(p.inputGainDb, -18.0f, 30.0f));
-        const float targetOutGain = dbToLinear(std::clamp(p.outputVolDb, -36.0f, 18.0f));
+        const float targetInGain  = dbToLinear(std::clamp(p.inputGainDb, -24.0f, 24.0f));
+        const float targetOutGain = dbToLinear(std::clamp(p.outputVolDb, -24.0f, 24.0f));
         const float targetDryWet  = std::clamp(p.dryWet, 0.0f, 1.0f);
         const float targetEcho    = std::clamp(p.echo, 0.0f, 1.0f);
         const float speed         = std::clamp(p.speed, 0.0f, 1.0f);
@@ -168,9 +167,6 @@ public:
             smOutputGain += paramSmoothCoeff * (targetOutGain - smOutputGain);
             smDryWet     += paramSmoothCoeff * (targetDryWet  - smDryWet);
             smEcho       += paramSmoothCoeff * (targetEcho    - smEcho);
-
-            if (p.bypassed)
-                continue;
 
             const float monoIn = 0.5f * (dryL + dryR) * smInputGain;
             const float absIn = std::abs(monoIn);
@@ -300,10 +296,10 @@ public:
 
                 const float glottal = generateGlottalPulse(glottalPhase);
                 const float breath = nextBreathNoise() * 0.045f;
-                const float mikuCarrier = mikuBrightLp.process(glottal + breath).lp * dynamicEnv * 0.92f;
+                const float synthCarrier = synthBrightLp.process(glottal + breath).lp * dynamicEnv * 0.92f;
 
                 const float consonantDrive = dynamicEnv * 0.64f * (p.autoMode ? (0.85f + 0.25f * attackIntensity) : 1.0f);
-                voiceOut = vocalTract.process(mikuCarrier, frame, 1.16f * autoFormantBoost, consonantDrive) * 1.42f;
+                voiceOut = vocalTract.process(synthCarrier, frame, 1.16f * autoFormantBoost, consonantDrive) * 1.42f;
             }
 
             voiceOut = std::tanh(voiceOut * 0.92f);
@@ -404,7 +400,7 @@ private:
     YinPitchTracker pitchTracker;
     SimpleEcho echoL, echoR;
     TptSvf exciterHp;
-    TptSvf mikuBrightLp;
+    TptSvf synthBrightLp;
 
     float fastAtk = 0.01f, fastRel = 0.001f;
     float slowAtk = 0.001f, slowRel = 0.0002f;
@@ -437,8 +433,8 @@ private:
     WordOrderMode lastWordMode = WordOrderMode::Selected;
     Element activeElement = Element::Jin;
     int seqCursor = -1;
-    std::uint32_t wordRng = 0x57584E47u;
-    std::uint32_t breathRng = 0x4D494B55u;
+    std::uint32_t wordRng = 0x454C4535u;
+    std::uint32_t breathRng = 0x564F434Cu;
 
     TelemetrySnapshot telemetry;
 };
