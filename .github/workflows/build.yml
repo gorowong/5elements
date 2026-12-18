@@ -1,4 +1,4 @@
-name: Build 5 Elements (Windows & macOS VST3/AU)
+name: Build 5elements (Windows & macOS VST3/AU)
 
 on:
   push:
@@ -26,13 +26,13 @@ jobs:
         shell: pwsh
         run: |
           mkdir dist
-          Copy-Item -Recurse "build\FiveElements_artefacts\Release\VST3\5 Elements.vst3" "dist\5 Elements.vst3"
+          Copy-Item -Recurse "build\FiveElements_artefacts\Release\VST3\5elements.vst3" "dist\5elements.vst3"
 
       - name: Upload Windows VST3 Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: 5-Elements-Windows-VST3
-          path: dist/5 Elements.vst3
+          name: 5elements-Windows-VST3
+          path: dist/5elements.vst3
 
   build-macos:
     name: macOS Universal VST3 & AU (arm64 + x86_64)
@@ -52,11 +52,11 @@ jobs:
       - name: Package macOS VST3 & AU
         run: |
           mkdir -p dist/macOS
-          cp -R "build/FiveElements_artefacts/Release/VST3/5 Elements.vst3" "dist/macOS/"
-          cp -R "build/FiveElements_artefacts/Release/AU/5 Elements.component" "dist/macOS/"
+          cp -R "build/FiveElements_artefacts/Release/VST3/5elements.vst3" "dist/macOS/"
+          cp -R "build/FiveElements_artefacts/Release/AU/5elements.component" "dist/macOS/"
 
       - name: Upload macOS VST3 & AU Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: 5-Elements-macOS-Universal-VST3-AU
+          name: 5elements-macOS-Universal-VST3-AU
           path: dist/macOS/

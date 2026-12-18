@@ -38,7 +38,7 @@ juce_add_plugin(FiveElements
     PLUGIN_MANUFACTURER_CODE FeBd
     PLUGIN_CODE FeFx
     FORMATS ${FIVE_ELEMENTS_FORMATS}
-    PRODUCT_NAME "5 Elements"
+    PRODUCT_NAME "5elements"
     VST3_CATEGORIES "Fx" "Filter" "Pitch Shift"
     AU_MAIN_TYPE kAudioUnitType_Effect
 )

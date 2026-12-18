@@ -35,8 +35,8 @@ A dual-mode Cantonese vocal guitar effect plugin (**VST3** for Windows & macOS, 
 
 ### Option A: Automated GitHub Actions Build
 Push this repository to GitHub to automatically build and upload:
-- `5-Elements-Windows-VST3` (`5 Elements.vst3`)
-- `5-Elements-macOS-Universal-VST3-AU` (`5 Elements.vst3` + `5 Elements.component` for Apple Silicon & Intel)
+- `5elements-Windows-VST3` (`5elements.vst3`)
+- `5elements-macOS-Universal-VST3-AU` (`5elements.vst3` + `5elements.component` for Apple Silicon & Intel)
 
 ### Option B: Build Locally
 Requires CMake 3.22+ and Xcode (macOS) or Visual Studio 2022 (Windows).
