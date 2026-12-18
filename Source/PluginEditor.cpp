@@ -9,56 +9,65 @@ void drawCinnabarSealOutline(juce::Graphics& g, juce::Rectangle<float> box, cons
     g.setColour(juce::Colour(0x16A82016));
     g.fillRoundedRectangle(box, 2.0f);
     g.setColour(juce::Colour(0xE09E1F16));
-    g.drawRoundedRectangle(box, 2.0f, 2.2f);
-    g.setColour(juce::Colour(0x559E1F16));
-    g.drawRoundedRectangle(box.reduced(3.0f), 1.5f, 1.0f);
-
-    g.setFont(wuxing::makeCjkFont(box.getHeight() * 0.40f, true));
+    g.drawRoundedRectangle(box, 2.0f, 1.8f);
+    g.setFont(wuxing::makeCjkFont(13.0f));
     g.setColour(juce::Colour(0xE89E1F16));
-    g.drawFittedText(text, box.reduced(3.0f).toNearestInt(), juce::Justification::centred, 2);
+    g.drawText(text, box.reduced(2.0f), juce::Justification::centred, false);
 }
 
 void drawCinnabarSealSolid(juce::Graphics& g, juce::Rectangle<float> box, const juce::String& text)
 {
     g.setColour(juce::Colour(0xE49C2117));
-    g.fillRoundedRectangle(box, 2.5f);
+    g.fillRoundedRectangle(box, 2.0f);
     g.setColour(juce::Colour(0xCC6E130C));
-    g.drawRoundedRectangle(box, 2.5f, 1.5f);
-
-    g.setFont(wuxing::makeCjkFont(box.getHeight() * 0.40f, true));
+    g.drawRoundedRectangle(box, 2.0f, 1.4f);
+    g.setFont(wuxing::makeCjkFont(13.0f));
     g.setColour(juce::Colour(0xFFEFE0C2));
-    g.drawFittedText(text, box.reduced(3.0f).toNearestInt(), juce::Justification::centred, 2);
+    g.drawText(text, box.reduced(2.0f), juce::Justification::centred, false);
 }
 
 void drawScriptureKnobLabel(juce::Graphics& g, juce::Rectangle<int> knobBounds,
                             const juce::String& chineseTitle, const juce::String& engSub)
 {
-    auto cnRect = juce::Rectangle<float>(static_cast<float>(knobBounds.getX() - 18),
-                                         static_cast<float>(knobBounds.getY() - 31),
-                                         static_cast<float>(knobBounds.getWidth() + 36),
-                                         19.0f);
-    wuxing::drawWoodblockText(g, chineseTitle, cnRect,
-                              wuxing::makeCjkFont(15.5f, true),
-                              juce::Colour(0xFF21150C));
+    auto washBox = juce::Rectangle<float>(static_cast<float>(knobBounds.getX() - 16),
+                                          static_cast<float>(knobBounds.getY() - 28),
+                                          static_cast<float>(knobBounds.getWidth() + 32),
+                                          27.0f);
 
-    auto enRect = cnRect.translated(0.0f, 16.0f).withHeight(13.0f);
-    g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
-    g.setColour(juce::Colour(0xFF4C331E));
-    g.drawText(engSub, enRect, juce::Justification::centred, false);
+    juce::ColourGradient wash(juce::Colour(0xD8E8D5B0), washBox.getCentreX(), washBox.getCentreY(),
+                              juce::Colour(0x00E8D5B0), washBox.getRight(), washBox.getCentreY(), true);
+    g.setGradientFill(wash);
+    g.fillRoundedRectangle(washBox, 10.0f);
+
+    wuxing::drawWoodblockText(g, chineseTitle, washBox.withHeight(16.0f),
+                              wuxing::makeCjkFont(14.5f),
+                              juce::Colour(0xFF1C1108));
+
+    wuxing::drawWoodblockText(g, engSub, washBox.withTrimmedTop(14.0f),
+                              wuxing::makeEnglishBrushFont(11.0f),
+                              juce::Colour(0xFF3E2613));
 }
 
-void drawWoodblockPanel(juce::Graphics& g, juce::Rectangle<float> box, const juce::String& title)
+void drawCompactSwitchBox(juce::Graphics& g, juce::Rectangle<float> box,
+                          const juce::String& cnTitle, const juce::String& enTitle)
 {
-    g.setColour(juce::Colour(0x8CEBD9B8));
+    g.setColour(juce::Colour(0xA8EBD9B8));
     g.fillRoundedRectangle(box, 4.0f);
     g.setColour(juce::Colour(0xB82E1E12));
-    g.drawRoundedRectangle(box, 4.0f, 1.5f);
-    g.setColour(juce::Colour(0x2E2E1E12));
-    g.drawRoundedRectangle(box.reduced(2.5f), 3.0f, 0.9f);
+    g.drawRoundedRectangle(box, 4.0f, 1.4f);
 
-    wuxing::drawWoodblockText(g, title, box.withHeight(21.0f),
-                              wuxing::makeCjkFont(12.5f, true),
-                              juce::Colour(0xFF21150C));
+    auto hdr = box.withHeight(18.0f);
+    const float mid = hdr.getCentreX();
+    wuxing::drawWoodblockText(g, cnTitle + juce::String::fromUTF8("・"),
+                              hdr.withRight(mid + 4.0f),
+                              wuxing::makeCjkFont(12.0f),
+                              juce::Colour(0xFF1C1108),
+                              juce::Justification::centredRight);
+    wuxing::drawWoodblockText(g, enTitle,
+                              hdr.withLeft(mid + 2.0f),
+                              wuxing::makeEnglishBrushFont(10.5f),
+                              juce::Colour(0xFF3E2613),
+                              juce::Justification::centredLeft);
 }
 
 } // namespace
@@ -78,11 +87,10 @@ WuXingAudioProcessorEditor::WuXingAudioProcessorEditor(WuXingAudioProcessor& p)
     configureChickenKnob(dryWetSlider, "");
     configureChickenKnob(outputVolSlider, " dB");
 
-    // Human-readable display + natural typed-value parsing when user double-clicks a knob!
     speedSlider.textFromValueFunction = [](double v)
     {
         if (v < 0.03)
-            return juce::String::fromUTF8("單發 1-Shot");
+            return juce::String("1-Shot");
         const double hz = 1.15 * std::pow(6.5, (v - 0.03) / 0.97);
         return juce::String(hz, 1) + " Hz";
     };
@@ -156,20 +164,18 @@ WuXingAudioProcessorEditor::WuXingAudioProcessorEditor(WuXingAudioProcessor& p)
         addAndMakeVisible(btn);
     };
 
-    // Voice Mode: Talkbox vs Vocal Synth
-    wireChoiceBtn(modeTalkboxBtn,    juce::String::fromUTF8("喉管 TALKBOX"),     "mode", 0);
-    wireChoiceBtn(modeVocalSynthBtn, juce::String::fromUTF8("人聲 VOCAL SYNTH"), "mode", 1);
+    wireChoiceBtn(modeTalkboxBtn,    juce::String::fromUTF8("喉管 TALKBOX"), "mode", 0);
+    wireChoiceBtn(modeVocalSynthBtn, juce::String::fromUTF8("合成 SYNTH"),   "mode", 1);
 
-    // Trigger Mode: Repeat vs Auto Attack
-    wireChoiceBtn(triggerRepeatBtn,  juce::String::fromUTF8("連發 REPEAT"),      "autoMode", 0);
-    wireChoiceBtn(triggerAutoBtn,    juce::String::fromUTF8("感應 AUTO"),        "autoMode", 1);
+    wireChoiceBtn(triggerRepeatBtn,  juce::String::fromUTF8("連發 REPEAT"),  "autoMode", 0);
+    wireChoiceBtn(triggerAutoBtn,    juce::String::fromUTF8("感應 AUTO"),    "autoMode", 1);
 
-    // 3-Way Word Order Toggle: 1 Selected | 2 Sequence 金木水火土 | 3 Random
-    wireChoiceBtn(wordSelectedBtn,   juce::String::fromUTF8("一・旋鈕"),          "wordMode", 0);
-    wireChoiceBtn(wordSequenceBtn,   juce::String::fromUTF8("二・順序 金木水火土"),"wordMode", 1);
-    wireChoiceBtn(wordRandomBtn,     juce::String::fromUTF8("三・隨機"),          "wordMode", 2);
+    wireChoiceBtn(wordSelectedBtn,   juce::String::fromUTF8("旋鈕 SELECT"),  "wordMode", 0);
+    wireChoiceBtn(wordSequenceBtn,   juce::String::fromUTF8("順序 SEQ"),     "wordMode", 1);
+    wireChoiceBtn(wordRandomBtn,     juce::String::fromUTF8("隨機 RANDOM"),  "wordMode", 2);
 
-    setSize(880, 660);
+    // Compact half-height wide ancient scroll proportions (960 x 390)!
+    setSize(960, 390);
     syncUiFromParameters();
     startTimerHz(30);
 }
@@ -182,6 +188,7 @@ WuXingAudioProcessorEditor::~WuXingAudioProcessorEditor()
 
 void WuXingAudioProcessorEditor::configureChickenKnob(wuxing::ChickenKnobSlider& slider, const juce::String& suffix)
 {
+    slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 68, 17);
     slider.setTextValueSuffix(suffix);
     slider.setTooltip("Drag to adjust, or double-click to type an exact value");
     addAndMakeVisible(slider);
@@ -204,9 +211,9 @@ void WuXingAudioProcessorEditor::syncUiFromParameters()
     auto applyVintageBtn = [](juce::TextButton& btn, bool active)
     {
         btn.setColour(juce::TextButton::buttonColourId,
-                      active ? juce::Colour(0xFF8C1C13) : juce::Colour(0xA8DFC8A0));
+                      active ? juce::Colour(0xFF8C1C13) : juce::Colour(0xC0DFC8A0));
         btn.setColour(juce::TextButton::textColourOffId,
-                      active ? juce::Colour(0xFFF9EBD0) : juce::Colour(0xFF2B1B10));
+                      active ? juce::Colour(0xFFF9EBD0) : juce::Colour(0xFF26170D));
     };
 
     applyVintageBtn(modeTalkboxBtn,    md == 0);
@@ -231,72 +238,74 @@ void WuXingAudioProcessorEditor::timerCallback()
 
 void WuXingAudioProcessorEditor::resized()
 {
-    // Slight right shift (+16px) honors the left thread-bound spine (線裝書) of the ancient scripture!
-    baguaSelector.setBounds(306, 128, 300, 300);
+    // Safe bright parchment inner frame of the 16:9 wide ancient scroll: x=[94..882], y=[46..346]
+    // Left 2x2 Deck: Input Gain + Speed (top), Sensitivity + Trigger switch (bottom)
+    inputGainSlider.setBounds(118, 118, 78, 82);
+    speedSlider.setBounds(238, 118, 78, 82);
+    sensitivitySlider.setBounds(118, 246, 78, 82);
 
-    // Left Vintage Chicken-Head Knobs (Input Gain, Speed, Sensitivity)
-    inputGainSlider.setBounds(132, 166, 98, 102);
-    speedSlider.setBounds(132, 304, 98, 102);
-    sensitivitySlider.setBounds(132, 442, 98, 102);
+    triggerRepeatBtn.setBounds(226, 264, 102, 24);
+    triggerAutoBtn.setBounds(226, 293, 102, 24);
 
-    // Right Vintage Chicken-Head Knobs (Echo, Dry/Wet, Output Gain)
-    echoSlider.setBounds(682, 166, 98, 102);
-    dryWetSlider.setBounds(682, 304, 98, 102);
-    outputVolSlider.setBounds(682, 442, 98, 102);
+    // Center: 五行相生相剋 Yin-Yang Rotary Wheel + compact 3-way Word Order toggle below
+    baguaSelector.setBounds(378, 86, 224, 224);
 
-    // Lower Center Switch Deck (cleanly seated inside the double-line woodblock border, no Bypass button)
-    wordSelectedBtn.setBounds(268, 464, 92, 28);
-    wordSequenceBtn.setBounds(366, 464, 174, 28);
-    wordRandomBtn.setBounds(546, 464, 92, 28);
+    wordSelectedBtn.setBounds(354, 314, 90, 26);
+    wordSequenceBtn.setBounds(447, 314, 86, 26);
+    wordRandomBtn.setBounds(536, 314, 92, 26);
 
-    triggerRepeatBtn.setBounds(266, 524, 88, 28);
-    triggerAutoBtn.setBounds(358, 524, 84, 28);
+    // Right 2x2 Deck: Echo + Output Gain (top), Voice switch + Dry/Wet (bottom)
+    echoSlider.setBounds(650, 118, 78, 82);
+    outputVolSlider.setBounds(770, 118, 78, 82);
 
-    modeTalkboxBtn.setBounds(458, 524, 92, 28);
-    modeVocalSynthBtn.setBounds(554, 524, 92, 28);
+    modeTalkboxBtn.setBounds(644, 264, 102, 24);
+    modeVocalSynthBtn.setBounds(644, 293, 102, 24);
+    dryWetSlider.setBounds(770, 246, 78, 82);
 }
 
 void WuXingAudioProcessorEditor::paint(juce::Graphics& g)
 {
     const auto bounds = getLocalBounds().toFloat();
 
-    // 1. Real photographed 1000-year-old ancient Chinese scripture background (古籍經書)
     if (backgroundArt.isValid())
-    {
         g.drawImage(backgroundArt, bounds, juce::RectanglePlacement::stretchToFit);
-    }
     else
-    {
         g.fillAll(juce::Colour(0xFFC8AD84));
-    }
 
     const int liveEl = (cachedWordMode == 0)
         ? cachedElement
         : juce::jlimit(0, 4, processor.uiActiveElement.load(std::memory_order_relaxed));
     const auto& theme = wuxing::getElementThemes()[static_cast<std::size_t>(liveEl)];
 
-    // 2. Ancient Woodblock Scripture Header + Weathered Cinnabar Stone Seals
-    drawCinnabarSealOutline(g, { 132.0f, 64.0f, 44.0f, 56.0f }, juce::String::fromUTF8("古法\n煉音"));
-    drawCinnabarSealSolid(g,   { 734.0f, 64.0f, 44.0f, 56.0f }, juce::String::fromUTF8("五音\n秘笈"));
+    // Slim single-row header cleanly inside the top woodblock border (y=48..84)
+    drawCinnabarSealOutline(g, { 108.0f, 52.0f, 68.0f, 24.0f }, juce::String::fromUTF8("古法煉音"));
+    drawCinnabarSealSolid(g,   { 802.0f, 52.0f, 68.0f, 24.0f }, juce::String::fromUTF8("五音秘笈"));
 
     wuxing::drawWoodblockText(g,
-                              juce::String::fromUTF8("五行   5 ELEMENTS"),
-                              { 186.0f, 54.0f, 540.0f, 44.0f },
-                              wuxing::makeCjkFont(38.0f, true),
-                              juce::Colour(0xFF21150C));
-
-    const auto subRect = juce::Rectangle<float>(258.0f, 99.0f, 396.0f, 22.0f);
-    g.setColour(juce::Colour(0x883A2515));
-    g.drawHorizontalLine(static_cast<int>(subRect.getY()), subRect.getX(), subRect.getRight());
-    g.drawHorizontalLine(static_cast<int>(subRect.getBottom()), subRect.getX(), subRect.getRight());
+                              juce::String::fromUTF8("五行"),
+                              { 188.0f, 47.0f, 96.0f, 32.0f },
+                              wuxing::makeCjkFont(30.0f),
+                              juce::Colour(0xFF1C1108),
+                              juce::Justification::centredRight);
 
     wuxing::drawWoodblockText(g,
-                              juce::String::fromUTF8("《古本粵韻發聲經》・金木水火土・音律調和"),
-                              subRect,
-                              wuxing::makeCjkFont(14.0f, true),
-                              juce::Colour(0xFF9C2016));
+                              "5 ELEMENTS",
+                              { 294.0f, 50.0f, 178.0f, 28.0f },
+                              wuxing::makeEnglishBrushFont(23.0f),
+                              juce::Colour(0xFF9B1E14),
+                              juce::Justification::centredLeft);
 
-    // 3. Woodblock Ink Knob Labels
+    const auto maxim = juce::String::fromUTF8("【")
+                     + juce::String::fromUTF8(theme.kanji)
+                     + juce::String::fromUTF8("】")
+                     + juce::String::fromUTF8(theme.blessing);
+    wuxing::drawWoodblockText(g, maxim,
+                              { 474.0f, 53.0f, 320.0f, 22.0f },
+                              wuxing::makeCjkFont(14.0f),
+                              juce::Colour(0xFF28190E),
+                              juce::Justification::centredLeft);
+
+    // 6 Hand-Brushed Knob Labels (cleanly clear of borders & knobs)
     drawScriptureKnobLabel(g, inputGainSlider.getBounds(),   juce::String::fromUTF8("輸入增益"), "INPUT GAIN");
     drawScriptureKnobLabel(g, speedSlider.getBounds(),       juce::String::fromUTF8("語速連發"), "SPEED");
     drawScriptureKnobLabel(g, sensitivitySlider.getBounds(), juce::String::fromUTF8("感應靈敏"), "SENSITIVITY");
@@ -304,25 +313,7 @@ void WuXingAudioProcessorEditor::paint(juce::Graphics& g)
     drawScriptureKnobLabel(g, dryWetSlider.getBounds(),      juce::String::fromUTF8("乾濕比例"), "DRY / WET");
     drawScriptureKnobLabel(g, outputVolSlider.getBounds(),   juce::String::fromUTF8("輸出增益"), "OUTPUT GAIN");
 
-    // 4. Lower Woodblock Switch Panels
-    drawWoodblockPanel(g, { 260.0f, 438.0f, 386.0f, 58.0f }, juce::String::fromUTF8("選字模式・WORD ORDER"));
-    drawWoodblockPanel(g, { 260.0f, 500.0f, 188.0f, 56.0f }, juce::String::fromUTF8("觸發・TRIGGER"));
-    drawWoodblockPanel(g, { 452.0f, 500.0f, 200.0f, 56.0f }, juce::String::fromUTF8("發聲・VOICE"));
-
-    // 5. Bottom Ancient Scripture Element Colophon
-    const auto footer = juce::Rectangle<float>(232.0f, 566.0f, 448.0f, 28.0f);
-    g.setColour(juce::Colour(0x883A2413));
-    g.drawHorizontalLine(static_cast<int>(footer.getY()), footer.getX(), footer.getRight());
-    g.drawHorizontalLine(static_cast<int>(footer.getBottom()), footer.getX(), footer.getRight());
-
-    const auto maxim = juce::String::fromUTF8("【")
-                     + juce::String::fromUTF8(theme.kanji)
-                     + juce::String::fromUTF8("・")
-                     + juce::String(theme.jyutping)
-                     + juce::String::fromUTF8("】")
-                     + juce::String::fromUTF8(theme.blessing);
-
-    wuxing::drawWoodblockText(g, maxim, footer,
-                              wuxing::makeCjkFont(15.5f, true),
-                              juce::Colour(0xFF21150C));
+    // Compact Woodblock Switch Boxes (symmetrically flanking the center 五行 wheel!)
+    drawCompactSwitchBox(g, { 218.0f, 240.0f, 118.0f, 84.0f }, juce::String::fromUTF8("觸發"), "TRIGGER");
+    drawCompactSwitchBox(g, { 636.0f, 240.0f, 118.0f, 84.0f }, juce::String::fromUTF8("發聲"), "VOICE");
 }

@@ -15,9 +15,9 @@ A dual-mode Cantonese vocal guitar effect plugin (**VST3** for Windows & macOS, 
 ## Controls
 - **Central 五行相生相剋 5-Way Chicken-Head Rotary Switch (`木 火 土 金 水`)**: Turn the center chicken-head pointer knob or click any element medallion.
 - **Double-Click Any Chicken-Head Knob**: Opens an inline editor to type exact values (`dB`, `%`, or `Hz`).
-- **發聲 Voice Mode (`喉管 TALKBOX` / `人聲 VOCAL SYNTH`)**:
+- **發聲 Voice Mode (`喉管 TALKBOX` / `合成 SYNTH`)**:
   - **喉管 Talkbox**: Feeds your real guitar signal (with internal harmonic pre-exciter) through the Cantonese formant vocal tract. Works on bends, vibrato, and full chords.
-  - **人聲 Vocal Synth**: Real-time YIN monophonic pitch tracking drives a bright Rosenberg glottal vocal synthesizer with blooming vibrato & vocal register shifting.
+  - **合成 Synth**: Real-time YIN monophonic pitch tracking drives a bright Rosenberg glottal vocal synthesizer with blooming vibrato & vocal register shifting.
 - **選字模式 Word Order (3-Way Toggle)**:
   1. **一・旋鈕 Selected**: Speaks whichever element the central rotary switch points to.
   2. **二・順序 金木水火土**: Steps through `金 → 木 → 水 → 火 → 土` and repeats on every attack or sustain repeat.

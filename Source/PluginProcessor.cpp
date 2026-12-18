@@ -54,7 +54,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout WuXingAudioProcessor::create
         "Voice Mode",
         juce::StringArray {
             juce::String::fromUTF8("喉管 Talkbox"),
-            juce::String::fromUTF8("人聲 Vocal Synth")
+            juce::String::fromUTF8("合成 Synth")
         },
         0));
 

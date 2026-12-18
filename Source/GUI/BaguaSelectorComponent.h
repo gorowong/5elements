@@ -187,7 +187,7 @@ public:
                               makeCjkFont(medR * 1.12f, true),
                               active ? juce::Colour(0xFFF8EDD4) : juce::Colour(0xFF1F130A));
 
-            g.setFont(juce::Font(juce::FontOptions(medR * 0.40f, juce::Font::bold)));
+            g.setFont(makeEnglishBrushFont(medR * 0.44f));
             g.setColour(active ? juce::Colour(0xFFF0DEC0) : juce::Colour(0xFF3A2414));
             g.drawText(th.jyutping,
                        juce::Rectangle<float>(pos.x - medR, pos.y + medR * 0.25f, medR * 2.0f, medR * 0.58f),

@@ -48,6 +48,9 @@ juce_add_binary_data(FiveElementsAssets
     NAMESPACE FiveElementsBinaryData
     SOURCES
         assets/ancient_scripture_bg.jpg
+        assets/ink_cjk_brush.ttf
+        assets/ink_cjk_fallback.ttf
+        assets/ink_en_brush.otf
 )
 
 target_sources(FiveElements
