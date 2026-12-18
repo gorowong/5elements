@@ -1,0 +1,62 @@
+name: Build WuXing Effect (Windows & macOS VST3/AU)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Windows VST3 (x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build VST3 & DSP Tests
+        run: cmake --build build --config Release --target WuXingEffect_VST3 WuXingDspTest --parallel
+
+      - name: Run Cantonese DSP Tests
+        run: .\build\Release\WuXingDspTest.exe
+
+      - name: Package Windows VST3
+        shell: pwsh
+        run: |
+          mkdir dist
+          Copy-Item -Recurse "build\WuXingEffect_artefacts\Release\VST3\WuXing Effect.vst3" "dist\WuXing Effect.vst3"
+
+      - name: Upload Windows VST3 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WuXing-Effect-Windows-VST3
+          path: dist/WuXing Effect.vst3
+
+  build-macos:
+    name: macOS Universal VST3 & AU (arm64 + x86_64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure CMake (Universal Binary)
+        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build VST3, AU & DSP Tests
+        run: cmake --build build --config Release --target WuXingEffect_VST3 WuXingEffect_AU WuXingDspTest -- -jobs 4
+
+      - name: Run Cantonese DSP Tests
+        run: ./build/Release/WuXingDspTest
+
+      - name: Package macOS VST3 & AU
+        run: |
+          mkdir -p dist/macOS
+          cp -R "build/WuXingEffect_artefacts/Release/VST3/WuXing Effect.vst3" "dist/macOS/"
+          cp -R "build/WuXingEffect_artefacts/Release/AU/WuXing Effect.component" "dist/macOS/"
+
+      - name: Upload macOS VST3 & AU Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WuXing-Effect-macOS-Universal-VST3-AU
+          path: dist/macOS/
