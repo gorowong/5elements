@@ -18,7 +18,14 @@ A dual-mode Cantonese vocal guitar stompbox plugin (**VST3** for Windows & macOS
   - **喉管 Talkbox**: Feeds your real guitar signal (with internal harmonic pre-exciter) through the Cantonese formant vocal tract. Works on bends, vibrato, and full chords.
   - **初音 Miku**: Real-time YIN monophonic pitch tracking drives a bright Rosenberg glottal vocal synth with blooming vibrato & Korg-Miku-style register shifting.
 - **輸入增益 (`Input Gain`)**: `-12 dB` to `+24 dB` input drive for gate & pitch tracking.
-- **語速連發 (`Speed`)**: `0%` = One-Shot per pick attack; `3%–100%` = rhythmic syllable repeats (`1.15–7.5 Hz`) while sustaining a note.
+- **語速連發 (`Speed`)**: `0%` = One-Shot per pick attack; `3%–100%` = rhythmic syllable repeats (`1.15–7.5 Hz`) while sustaining a note (active in Repeat trigger mode).
+- **觸發模式 (`連發 REPEAT` / `感應 AUTO`) + 感應靈敏 (`Sensitivity`)**:
+  - **感應 Auto**: Auto-wah style input-attack trigger — every pick attack above the **Sensitivity** threshold fires the next word once, with pick velocity dynamically opening vocal brightness.
+  - **連發 Repeat**: Triggers on attack and repeats at the **Speed** rate while sustaining.
+- **選字模式 3-Way Toggle (`Word Order`)**:
+  1. **旋鈕 Selected**: Speaks whichever element the central 五行 rotary switch points to.
+  2. **順序 Sequence**: Steps through `金 → 木 → 水 → 火 → 土` and repeats on every attack (or every Speed repeat).
+  3. **隨機 Random**: Picks a fresh random element from `金木水火土` on every trigger (avoiding immediate duplicates).
 - **回音仙氣 (`Echo`)**: One-knob warm analog-style stompbox echo (`335 ms` BBD low-pass feedback delay).
 - **乾濕比例 (`Dry / Wet`)**: Blend between dry guitar (`0%`) and full 五行 voice (`100%`).
 - **輸出音量 (`Output Vol`)**: `-24 dB` to `+12 dB` with soft safety limiting.

@@ -4,48 +4,14 @@
 #include <cstdint>
 #include <fstream>
 #include <iostream>
+#include <set>
 #include <string>
 #include <vector>
 
 namespace
 {
 
-void writeWav16(const std::string& path, const std::vector<float>& left, const std::vector<float>& right, int sampleRate)
-{
-    std::ofstream out(path, std::ios::binary);
-    const std::uint16_t numChannels = 2;
-    const std::uint16_t bitsPerSample = 16;
-    const std::uint32_t numSamples = static_cast<std::uint32_t>(left.size());
-    const std::uint32_t dataSize = numSamples * numChannels * (bitsPerSample / 8);
-    const std::uint32_t riffSize = 36 + dataSize;
-    const std::uint32_t byteRate = static_cast<std::uint32_t>(sampleRate) * numChannels * (bitsPerSample / 8);
-    const std::uint16_t blockAlign = numChannels * (bitsPerSample / 8);
-
-    auto writeU32 = [&](std::uint32_t v) { out.write(reinterpret_cast<const char*>(&v), 4); };
-    auto writeU16 = [&](std::uint16_t v) { out.write(reinterpret_cast<const char*>(&v), 2); };
-
-    out.write("RIFF", 4); writeU32(riffSize); out.write("WAVE", 4);
-    out.write("fmt ", 4); writeU32(16); writeU16(1); writeU16(numChannels);
-    writeU32(static_cast<std::uint32_t>(sampleRate)); writeU32(byteRate);
-    writeU16(blockAlign); writeU16(bitsPerSample);
-    out.write("data", 4); writeU32(dataSize);
-
-    for (std::size_t i = 0; i < left.size(); ++i)
-    {
-        auto toInt16 = [](float x) -> std::int16_t
-        {
-            const float c = std::clamp(x, -1.0f, 1.0f);
-            return static_cast<std::int16_t>(std::lround(c * 32767.0f));
-        };
-        std::int16_t l = toInt16(left[i]);
-        std::int16_t r = toInt16(right[i]);
-        out.write(reinterpret_cast<const char*>(&l), 2);
-        out.write(reinterpret_cast<const char*>(&r), 2);
-    }
-}
-
-// Karplus-Strong-like rich plucked electric guitar test note
-std::vector<float> makeGuitarTestNote(double sampleRate, float freqHz, float durationSec)
+std::vector<float> makeGuitarTestNote(double sampleRate, float freqHz, float durationSec, float amp = 0.55f)
 {
     const int n = static_cast<int>(sampleRate * durationSec);
     std::vector<float> buf(static_cast<std::size_t>(n), 0.0f);
@@ -59,7 +25,7 @@ std::vector<float> makeGuitarTestNote(double sampleRate, float freqHz, float dur
             const float decay = std::exp(-t * 0.45f * static_cast<float>(h));
             s += (1.0f / static_cast<float>(h)) * decay * std::sin(6.2831853f * freqHz * static_cast<float>(h) * t);
         }
-        buf[static_cast<std::size_t>(i)] = std::tanh(s * 0.65f) * env * 0.55f;
+        buf[static_cast<std::size_t>(i)] = std::tanh(s * 0.65f) * env * amp;
     }
     return buf;
 }
@@ -77,6 +43,7 @@ int main()
 
     int failures = 0;
 
+    // 1. All 5 Cantonese elements in Talkbox & Miku modes
     for (int m = 0; m < 2; ++m)
     {
         const auto mode = static_cast<wuxing::VoiceMode>(m);
@@ -91,13 +58,12 @@ int main()
             wuxing::EngineParams params;
             params.element = el;
             params.mode = mode;
-            params.speed = 0.48f; // Repeating on sustain
+            params.speed = 0.48f;
             params.echo = 0.35f;
             params.dryWet = 1.0f;
             params.inputGainDb = 3.0f;
             params.outputVolDb = 0.0f;
 
-            // Pad 0.6s silence tail to confirm echo rings and decays cleanly
             const std::size_t totalN = guitarA2.size() + static_cast<std::size_t>(kSr * 0.6);
             std::vector<float> L(totalN, 0.0f), R(totalN, 0.0f);
             const auto& src = (e % 2 == 0) ? guitarA2 : guitarE3;
@@ -133,13 +99,105 @@ int main()
                 std::cerr << "FAIL on " << modeName << " " << spec.jyutping << "\n";
                 ++failures;
             }
-
-            if (e == 2) // Write sample 水 (seoi2) WAVs for inspection if desired
-                writeWav16(std::string("test_") + modeName + "_" + spec.jyutping + ".wav", L, R, static_cast<int>(kSr));
         }
     }
 
-    // Verify dry/wet = 0.0 passes dry guitar unchanged (scaled by outputVol)
+    // 2. Auto Mode + Sensitivity check: soft pick triggers at high sensitivity, ignored at low sensitivity
+    {
+        const auto softPick = makeGuitarTestNote(kSr, 196.0f, 0.35f, 0.028f);
+        engine.reset();
+        wuxing::EngineParams lowSens;
+        lowSens.autoMode = true;
+        lowSens.sensitivity = 0.05f;
+        std::vector<float> L1 = softPick, R1 = softPick;
+        engine.processStereo(L1.data(), R1.data(), static_cast<int>(L1.size()), lowSens);
+        const bool openedLow = engine.getTelemetry().gateOpen;
+
+        engine.reset();
+        wuxing::EngineParams highSens;
+        highSens.autoMode = true;
+        highSens.sensitivity = 0.90f;
+        std::vector<float> L2 = softPick, R2 = softPick;
+        engine.processStereo(L2.data(), R2.data(), static_cast<int>(L2.size()), highSens);
+        const bool openedHigh = engine.getTelemetry().gateOpen;
+
+        std::cout << "[AutoSens] softPick lowSensGate=" << openedLow << " highSensGate=" << openedHigh << "\n";
+        if (openedLow || !openedHigh)
+        {
+            std::cerr << "FAIL Auto Mode sensitivity discrimination\n";
+            ++failures;
+        }
+    }
+
+    // 3. Auto Mode + Sequence (金木水火土 repeat): 6 distinct pick attacks must advance 0->1->2->3->4->0
+    {
+        engine.reset();
+        wuxing::EngineParams seqParams;
+        seqParams.autoMode = true;
+        seqParams.sensitivity = 0.65f;
+        seqParams.wordMode = wuxing::WordOrderMode::Sequence;
+
+        const auto strum = makeGuitarTestNote(kSr, 146.83f, 0.25f, 0.55f);
+        const std::vector<float> silence(static_cast<std::size_t>(kSr * 0.28), 0.0f);
+        std::vector<int> observed;
+
+        for (int hit = 0; hit < 6; ++hit)
+        {
+            std::vector<float> L = strum, R = strum;
+            engine.processStereo(L.data(), R.data(), static_cast<int>(L.size()), seqParams);
+            observed.push_back(engine.getTelemetry().activeElement);
+
+            std::vector<float> sL = silence, sR = silence;
+            engine.processStereo(sL.data(), sR.data(), static_cast<int>(sL.size()), seqParams);
+        }
+
+        const std::vector<int> expected = { 0, 1, 2, 3, 4, 0 };
+        std::cout << "[Sequence] observed=";
+        for (int v : observed) std::cout << v << " ";
+        std::cout << "\n";
+        if (observed != expected)
+        {
+            std::cerr << "FAIL Sequence order mismatch!\n";
+            ++failures;
+        }
+    }
+
+    // 4. Random Word Mode: 16 triggers yield varied elements with zero back-to-back repeats
+    {
+        engine.reset();
+        wuxing::EngineParams rndParams;
+        rndParams.autoMode = true;
+        rndParams.sensitivity = 0.65f;
+        rndParams.wordMode = wuxing::WordOrderMode::Random;
+
+        const auto strum = makeGuitarTestNote(kSr, 196.0f, 0.20f, 0.55f);
+        const std::vector<float> silence(static_cast<std::size_t>(kSr * 0.25), 0.0f);
+        std::set<int> seen;
+        int prev = -1;
+        bool backToBackDup = false;
+
+        for (int hit = 0; hit < 16; ++hit)
+        {
+            std::vector<float> L = strum, R = strum;
+            engine.processStereo(L.data(), R.data(), static_cast<int>(L.size()), rndParams);
+            const int cur = engine.getTelemetry().activeElement;
+            if (cur == prev) backToBackDup = true;
+            prev = cur;
+            seen.insert(cur);
+
+            std::vector<float> sL = silence, sR = silence;
+            engine.processStereo(sL.data(), sR.data(), static_cast<int>(sL.size()), rndParams);
+        }
+
+        std::cout << "[Random] uniqueElements=" << seen.size() << " backToBackDup=" << backToBackDup << "\n";
+        if (seen.size() < 4 || backToBackDup)
+        {
+            std::cerr << "FAIL Random word mode check\n";
+            ++failures;
+        }
+    }
+
+    // 5. Bypass check
     {
         engine.reset();
         wuxing::EngineParams params;
@@ -160,7 +218,7 @@ int main()
 
     if (failures == 0)
     {
-        std::cout << "ALL 10 CANTONESE WUXING DSP TESTS + BYPASS CHECK PASSED!\n";
+        std::cout << "ALL CANTONESE WUXING DSP TESTS (10 ELEMENTS + AUTO/SENS + SEQUENCE + RANDOM + BYPASS) PASSED!\n";
         return 0;
     }
     return 1;

@@ -20,23 +20,23 @@ void drawKnobPlaque(juce::Graphics& g, juce::Rectangle<int> knobBounds,
                     const juce::String& chineseTitle, const juce::String& engSub)
 {
     auto labelArea = juce::Rectangle<float>(static_cast<float>(knobBounds.getX() - 16),
-                                            static_cast<float>(knobBounds.getY() - 34),
+                                            static_cast<float>(knobBounds.getY() - 32),
                                             static_cast<float>(knobBounds.getWidth() + 32),
-                                            30.0f);
+                                            28.0f);
 
     g.setColour(juce::Colour(0xB84A0B07));
     g.fillRoundedRectangle(labelArea, 7.0f);
     g.setColour(juce::Colour(0xFFE9BA4B));
     g.drawRoundedRectangle(labelArea, 7.0f, 1.4f);
 
-    auto cnRect = labelArea.withTrimmedBottom(10.0f);
+    auto cnRect = labelArea.withTrimmedBottom(9.0f);
     wuxing::drawElderMemeText(g, chineseTitle, cnRect,
-                              wuxing::makeCjkFont(16.0f, true),
+                              wuxing::makeCjkFont(15.0f, true),
                               juce::Colour(0xFFFFF6B8), juce::Colour(0xFFFFC135),
-                              juce::Colour(0xFF3E0603), 1.4f);
+                              juce::Colour(0xFF3E0603), 1.3f);
 
-    auto enRect = labelArea.withTrimmedTop(16.0f);
-    g.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
+    auto enRect = labelArea.withTrimmedTop(15.0f);
+    g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
     g.setColour(juce::Colour(0xFFFFE7A8));
     g.drawText(engSub, enRect, juce::Justification::centred, false);
 }
@@ -52,10 +52,11 @@ WuXingAudioProcessorEditor::WuXingAudioProcessorEditor(WuXingAudioProcessor& p)
                                                     WuXingBinaryData::wuxing_bg_jpgSize);
 
     configureCoinKnob(inputGainSlider, " dB");
-    configureCoinKnob(outputVolSlider, " dB");
     configureCoinKnob(speedSlider, "");
+    configureCoinKnob(sensitivitySlider, "");
     configureCoinKnob(echoSlider, "");
     configureCoinKnob(dryWetSlider, "");
+    configureCoinKnob(outputVolSlider, " dB");
 
     speedSlider.textFromValueFunction = [](double v)
     {
@@ -63,6 +64,10 @@ WuXingAudioProcessorEditor::WuXingAudioProcessorEditor(WuXingAudioProcessor& p)
             return juce::String::fromUTF8("單發 1-Shot");
         const double hz = 1.15 * std::pow(6.5, (v - 0.03) / 0.97);
         return juce::String(hz, 1) + " Hz";
+    };
+    sensitivitySlider.textFromValueFunction = [](double v)
+    {
+        return juce::String(static_cast<int>(std::lround(v * 100.0))) + "%";
     };
     echoSlider.textFromValueFunction = [](double v)
     {
@@ -73,11 +78,12 @@ WuXingAudioProcessorEditor::WuXingAudioProcessorEditor(WuXingAudioProcessor& p)
         return juce::String(static_cast<int>(std::lround(v * 100.0))) + "%";
     };
 
-    inputGainAtt = std::make_unique<SliderAttachment>(processor.apvts, "inputGain", inputGainSlider);
-    outputVolAtt = std::make_unique<SliderAttachment>(processor.apvts, "outputVol", outputVolSlider);
-    speedAtt     = std::make_unique<SliderAttachment>(processor.apvts, "speed", speedSlider);
-    echoAtt      = std::make_unique<SliderAttachment>(processor.apvts, "echo", echoSlider);
-    dryWetAtt    = std::make_unique<SliderAttachment>(processor.apvts, "dryWet", dryWetSlider);
+    inputGainAtt   = std::make_unique<SliderAttachment>(processor.apvts, "inputGain", inputGainSlider);
+    speedAtt       = std::make_unique<SliderAttachment>(processor.apvts, "speed", speedSlider);
+    sensitivityAtt = std::make_unique<SliderAttachment>(processor.apvts, "sensitivity", sensitivitySlider);
+    echoAtt        = std::make_unique<SliderAttachment>(processor.apvts, "echo", echoSlider);
+    dryWetAtt      = std::make_unique<SliderAttachment>(processor.apvts, "dryWet", dryWetSlider);
+    outputVolAtt   = std::make_unique<SliderAttachment>(processor.apvts, "outputVol", outputVolSlider);
 
     addAndMakeVisible(baguaSelector);
     baguaSelector.onElementSelected = [this](int idx)
@@ -92,26 +98,35 @@ WuXingAudioProcessorEditor::WuXingAudioProcessorEditor(WuXingAudioProcessor& p)
         repaint();
     };
 
-    auto styleModeBtn = [this](juce::TextButton& btn, const juce::String& label, int modeVal)
+    auto wireChoiceBtn = [this](juce::TextButton& btn, const juce::String& label, const juce::String& paramId, int val)
     {
         btn.setButtonText(label);
         btn.setClickingTogglesState(false);
-        btn.onClick = [this, modeVal]()
+        btn.onClick = [this, paramId, val]()
         {
-            if (auto* param = processor.apvts.getParameter("mode"))
+            if (auto* param = processor.apvts.getParameter(paramId))
             {
                 param->beginChangeGesture();
-                param->setValueNotifyingHost(param->convertTo0to1(static_cast<float>(modeVal)));
+                param->setValueNotifyingHost(param->convertTo0to1(static_cast<float>(val)));
                 param->endChangeGesture();
             }
-            cachedMode = modeVal;
             syncUiFromParameters();
         };
         addAndMakeVisible(btn);
     };
 
-    styleModeBtn(modeTalkboxBtn, juce::String::fromUTF8("喉管 TALKBOX"), 0);
-    styleModeBtn(modeMikuBtn,    juce::String::fromUTF8("初音 MIKU"),    1);
+    // Voice Mode: Talkbox vs Miku
+    wireChoiceBtn(modeTalkboxBtn,   juce::String::fromUTF8("喉管 TALKBOX"), "mode", 0);
+    wireChoiceBtn(modeMikuBtn,      juce::String::fromUTF8("初音 MIKU"),    "mode", 1);
+
+    // Trigger Mode: Speed Repeat vs Auto Attack (Auto-Wah style)
+    wireChoiceBtn(triggerRepeatBtn, juce::String::fromUTF8("連發 REPEAT"),  "autoMode", 0);
+    wireChoiceBtn(triggerAutoBtn,   juce::String::fromUTF8("感應 AUTO"),    "autoMode", 1);
+
+    // 3-Way Word Mode Toggle: 1 Selected | 2 Sequence 金木水火土 | 3 Random
+    wireChoiceBtn(wordSelectedBtn,  juce::String::fromUTF8("1 旋鈕"),       "wordMode", 0);
+    wireChoiceBtn(wordSequenceBtn,  juce::String::fromUTF8("2 順序"),       "wordMode", 1);
+    wireChoiceBtn(wordRandomBtn,    juce::String::fromUTF8("3 隨機"),       "wordMode", 2);
 
     bypassFootBtn.setButtonText(juce::String::fromUTF8("開運啟動 ON"));
     bypassFootBtn.onClick = [this]()
@@ -127,7 +142,7 @@ WuXingAudioProcessorEditor::WuXingAudioProcessorEditor(WuXingAudioProcessor& p)
     };
     addAndMakeVisible(bypassFootBtn);
 
-    setSize(820, 620);
+    setSize(860, 650);
     syncUiFromParameters();
     startTimerHz(30);
 }
@@ -141,7 +156,7 @@ WuXingAudioProcessorEditor::~WuXingAudioProcessorEditor()
 void WuXingAudioProcessorEditor::configureCoinKnob(juce::Slider& slider, const juce::String& suffix)
 {
     slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 88, 22);
+    slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 84, 20);
     slider.setTextValueSuffix(suffix);
     slider.setRotaryParameters(juce::MathConstants<float>::pi * 1.25f,
                                juce::MathConstants<float>::pi * 2.75f,
@@ -151,24 +166,33 @@ void WuXingAudioProcessorEditor::configureCoinKnob(juce::Slider& slider, const j
 
 void WuXingAudioProcessorEditor::syncUiFromParameters()
 {
-    const int el = juce::jlimit(0, 4, static_cast<int>(std::lround(processor.apvts.getRawParameterValue("element")->load())));
-    const int md = juce::jlimit(0, 1, static_cast<int>(std::lround(processor.apvts.getRawParameterValue("mode")->load())));
-    const bool bp = processor.apvts.getRawParameterValue("bypass")->load() > 0.5f;
+    const int el   = juce::jlimit(0, 4, static_cast<int>(std::lround(processor.apvts.getRawParameterValue("element")->load())));
+    const int md   = juce::jlimit(0, 1, static_cast<int>(std::lround(processor.apvts.getRawParameterValue("mode")->load())));
+    const int wm   = juce::jlimit(0, 2, static_cast<int>(std::lround(processor.apvts.getRawParameterValue("wordMode")->load())));
+    const bool am  = processor.apvts.getRawParameterValue("autoMode")->load() > 0.5f;
+    const bool bp  = processor.apvts.getRawParameterValue("bypass")->load() > 0.5f;
 
-    cachedElement = el;
-    cachedMode = md;
-    cachedBypass = bp;
+    cachedElement  = el;
+    cachedMode     = md;
+    cachedWordMode = wm;
+    cachedAutoMode = am;
+    cachedBypass   = bp;
 
     baguaSelector.setSelectedElement(el);
 
-    auto applyModeLook = [](juce::TextButton& btn, bool active, juce::Colour activeBg)
+    auto applyBtn = [](juce::TextButton& btn, bool active, juce::Colour activeBg)
     {
         btn.setColour(juce::TextButton::buttonColourId, active ? activeBg : juce::Colour(0xC03D1009));
         btn.setColour(juce::TextButton::textColourOffId, active ? juce::Colour(0xFFFFFFFF) : juce::Colour(0xFFE7CA8C));
     };
 
-    applyModeLook(modeTalkboxBtn, md == 0, juce::Colour(0xFF1A8A54));
-    applyModeLook(modeMikuBtn,    md == 1, juce::Colour(0xFFD92677));
+    applyBtn(modeTalkboxBtn,   md == 0, juce::Colour(0xFF1A8A54));
+    applyBtn(modeMikuBtn,      md == 1, juce::Colour(0xFFD92677));
+    applyBtn(triggerRepeatBtn, !am,     juce::Colour(0xFFC26A14));
+    applyBtn(triggerAutoBtn,    am,     juce::Colour(0xFF168AAD));
+    applyBtn(wordSelectedBtn,  wm == 0, juce::Colour(0xFFB58014));
+    applyBtn(wordSequenceBtn,  wm == 1, juce::Colour(0xFF1E8E5A));
+    applyBtn(wordRandomBtn,    wm == 2, juce::Colour(0xFF9B2C9B));
 
     bypassFootBtn.setButtonText(bp ? juce::String::fromUTF8("已旁通 BYPASS")
                                    : juce::String::fromUTF8("開運啟動 ACTIVE"));
@@ -182,37 +206,47 @@ void WuXingAudioProcessorEditor::timerCallback()
     syncUiFromParameters();
     baguaSelector.setLiveTelemetry(processor.uiInputLevel.load(std::memory_order_relaxed),
                                    processor.uiSyllablePhase.load(std::memory_order_relaxed),
-                                   processor.uiGateOpen.load(std::memory_order_relaxed));
+                                   processor.uiGateOpen.load(std::memory_order_relaxed),
+                                   processor.uiActiveElement.load(std::memory_order_relaxed),
+                                   cachedWordMode);
     repaint();
 }
 
 void WuXingAudioProcessorEditor::resized()
 {
-    // Centerpiece 八卦羅盤 5-way element wheel
-    baguaSelector.setBounds(268, 120, 284, 284);
+    // Centerpiece 五行相生相剋 5-way rotary switch
+    baguaSelector.setBounds(288, 114, 284, 284);
 
-    // Left Feng Shui coin knobs
-    inputGainSlider.setBounds(82, 166, 106, 114);
-    speedSlider.setBounds(82, 326, 106, 114);
+    // Left column (3 Feng Shui coin knobs: Input Gain, Speed, Sensitivity)
+    inputGainSlider.setBounds(74, 152, 98, 102);
+    speedSlider.setBounds(74, 294, 98, 102);
+    sensitivitySlider.setBounds(74, 436, 98, 102);
 
-    // Right Feng Shui coin knobs
-    echoSlider.setBounds(632, 166, 106, 114);
-    dryWetSlider.setBounds(632, 326, 106, 114);
+    // Right column (3 Feng Shui coin knobs: Echo, Dry/Wet, Output Vol)
+    echoSlider.setBounds(688, 152, 98, 102);
+    dryWetSlider.setBounds(688, 294, 98, 102);
+    outputVolSlider.setBounds(688, 436, 98, 102);
 
-    // Bottom center console (keeps bottom-left & bottom-right lotus artwork proudly visible!)
-    outputVolSlider.setBounds(216, 444, 96, 102);
+    // Bottom center switch console (fits cleanly between the two lotus corners)
+    // Row 1 (y=432): 3-Way Word Order Toggle (Selected / Sequence / Random)
+    wordSelectedBtn.setBounds(238, 432, 120, 32);
+    wordSequenceBtn.setBounds(370, 432, 120, 32);
+    wordRandomBtn.setBounds(502, 432, 120, 32);
 
-    modeTalkboxBtn.setBounds(336, 448, 148, 36);
-    modeMikuBtn.setBounds(336, 492, 148, 36);
+    // Row 2 (y=496): Trigger Mode | Voice Mode | Bypass
+    triggerRepeatBtn.setBounds(226, 496, 92, 32);
+    triggerAutoBtn.setBounds(322, 496, 92, 32);
 
-    bypassFootBtn.setBounds(504, 464, 124, 54);
+    modeTalkboxBtn.setBounds(428, 496, 96, 32);
+    modeMikuBtn.setBounds(528, 496, 86, 32);
+
+    bypassFootBtn.setBounds(368, 540, 124, 34);
 }
 
 void WuXingAudioProcessorEditor::paint(juce::Graphics& g)
 {
     const auto bounds = getLocalBounds().toFloat();
 
-    // 1. Background: 風水蓮花祥雲金光長輩圖 artwork!
     if (backgroundArt.isValid())
     {
         g.drawImage(backgroundArt, bounds, juce::RectanglePlacement::stretchToFit);
@@ -225,71 +259,97 @@ void WuXingAudioProcessorEditor::paint(juce::Graphics& g)
         g.fillAll();
     }
 
-    // Subtle element aura glaze over central field
-    const auto& theme = wuxing::getElementThemes()[static_cast<std::size_t>(cachedElement)];
+    const int liveEl = (cachedWordMode == 0)
+        ? cachedElement
+        : juce::jlimit(0, 4, processor.uiActiveElement.load(std::memory_order_relaxed));
+    const auto& theme = wuxing::getElementThemes()[static_cast<std::size_t>(liveEl)];
+
     juce::ColourGradient centerTint(juce::Colour(theme.glowArgb).withAlpha(0.18f),
-                                    bounds.getCentreX(), 262.0f,
+                                    bounds.getCentreX(), 256.0f,
                                     juce::Colours::transparentBlack,
-                                    bounds.getCentreX() + 260.0f, 262.0f, true);
+                                    bounds.getCentreX() + 260.0f, 256.0f, true);
     g.setGradientFill(centerTint);
     g.fillRect(bounds);
 
-    // 2. Top 長輩圖 3D Embossed Title & Auspicious Greeting Ribbon
-    drawChineseSealStamp(g, { 42.0f, 28.0f, 44.0f, 64.0f }, juce::String::fromUTF8("開\n運"));
-    drawChineseSealStamp(g, { bounds.getWidth() - 86.0f, 28.0f, 44.0f, 64.0f }, juce::String::fromUTF8("大\n吉"));
+    // Top 長輩圖 Header & Seals
+    drawChineseSealStamp(g, { 42.0f, 24.0f, 44.0f, 62.0f }, juce::String::fromUTF8("開\n運"));
+    drawChineseSealStamp(g, { bounds.getWidth() - 86.0f, 24.0f, 44.0f, 62.0f }, juce::String::fromUTF8("大\n吉"));
 
     wuxing::drawElderMemeText(g,
                               juce::String::fromUTF8("五行效果器  WU-XING FX"),
-                              { 100.0f, 18.0f, bounds.getWidth() - 200.0f, 52.0f },
+                              { 100.0f, 14.0f, bounds.getWidth() - 200.0f, 50.0f },
                               wuxing::makeCjkFont(42.0f, true),
                               juce::Colour(0xFFFFFBCC),
                               juce::Colour(0xFFFFAE19),
                               juce::Colour(0xFF9C110A),
                               3.2f);
 
-    // Greeting pill banner
-    const auto ribbon = juce::Rectangle<float>(168.0f, 74.0f, bounds.getWidth() - 336.0f, 28.0f);
+    const auto ribbon = juce::Rectangle<float>(178.0f, 68.0f, bounds.getWidth() - 356.0f, 26.0f);
     g.setColour(juce::Colour(0xD88F110B));
-    g.fillRoundedRectangle(ribbon, 14.0f);
+    g.fillRoundedRectangle(ribbon, 13.0f);
     g.setColour(juce::Colour(0xFFFFE27A));
-    g.drawRoundedRectangle(ribbon, 14.0f, 1.8f);
+    g.drawRoundedRectangle(ribbon, 13.0f, 1.8f);
 
     wuxing::drawElderMemeText(g,
                               juce::String::fromUTF8("☀ 早安・平安喜樂・五行調和・彈奏順利 ☀"),
                               ribbon,
-                              wuxing::makeCjkFont(16.0f, true),
+                              wuxing::makeCjkFont(15.5f, true),
                               juce::Colour(0xFFFFF8C4),
                               juce::Colour(0xFFFFD147),
                               juce::Colour(0xFF470804),
                               1.2f);
 
-    // 3. Knob Labels (Bilingual Traditional Chinese + English)
-    drawKnobPlaque(g, inputGainSlider.getBounds(), juce::String::fromUTF8("輸入增益"), "INPUT GAIN");
-    drawKnobPlaque(g, speedSlider.getBounds(),     juce::String::fromUTF8("語速連發"), "SPEED");
-    drawKnobPlaque(g, echoSlider.getBounds(),      juce::String::fromUTF8("回音仙氣"), "ECHO");
-    drawKnobPlaque(g, dryWetSlider.getBounds(),    juce::String::fromUTF8("乾濕比例"), "DRY / WET");
-    drawKnobPlaque(g, outputVolSlider.getBounds(), juce::String::fromUTF8("輸出音量"), "OUTPUT VOL");
+    // 6 Knob Labels
+    drawKnobPlaque(g, inputGainSlider.getBounds(),   juce::String::fromUTF8("輸入增益"), "INPUT GAIN");
+    drawKnobPlaque(g, speedSlider.getBounds(),       juce::String::fromUTF8("語速連發"), "SPEED");
+    drawKnobPlaque(g, sensitivitySlider.getBounds(), juce::String::fromUTF8("感應靈敏"), "SENSITIVITY");
+    drawKnobPlaque(g, echoSlider.getBounds(),        juce::String::fromUTF8("回音仙氣"), "ECHO");
+    drawKnobPlaque(g, dryWetSlider.getBounds(),      juce::String::fromUTF8("乾濕比例"), "DRY / WET");
+    drawKnobPlaque(g, outputVolSlider.getBounds(),   juce::String::fromUTF8("輸出音量"), "OUTPUT VOL");
 
-    // 4. Mode Switch Panel Frame & Live Pitch/Activity Indicator
-    const auto modeBox = juce::Rectangle<float>(326.0f, 412.0f, 168.0f, 128.0f);
+    // Word Order Switch Plaque (Row 1)
+    const auto wordBox = juce::Rectangle<float>(226.0f, 404.0f, 408.0f, 66.0f);
     g.setColour(juce::Colour(0xB84A0B07));
-    g.fillRoundedRectangle(modeBox, 10.0f);
+    g.fillRoundedRectangle(wordBox, 9.0f);
     g.setColour(juce::Colour(0xFFFFD86B));
-    g.drawRoundedRectangle(modeBox, 10.0f, 1.8f);
-
+    g.drawRoundedRectangle(wordBox, 9.0f, 1.6f);
     wuxing::drawElderMemeText(g,
-                              juce::String::fromUTF8("發聲模式 MODE"),
-                              modeBox.withHeight(28.0f),
-                              wuxing::makeCjkFont(15.0f, true),
+                              juce::String::fromUTF8("選字模式 WORD ORDER (旋鈕 / 金木水火土順序 / 隨機)"),
+                              wordBox.withHeight(24.0f),
+                              wuxing::makeCjkFont(13.0f, true),
                               juce::Colour(0xFFFFF6B8), juce::Colour(0xFFFFC135),
-                              juce::Colour(0xFF3E0603), 1.2f);
+                              juce::Colour(0xFF3E0603), 1.1f);
 
-    // Live Jewel LED above Bypass Footswitch
+    // Trigger & Voice Mode Plaques (Row 2)
+    const auto trigBox = juce::Rectangle<float>(220.0f, 474.0f, 200.0f, 60.0f);
+    g.setColour(juce::Colour(0xB84A0B07));
+    g.fillRoundedRectangle(trigBox, 9.0f);
+    g.setColour(juce::Colour(0xFFFFD86B));
+    g.drawRoundedRectangle(trigBox, 9.0f, 1.5f);
+    wuxing::drawElderMemeText(g,
+                              juce::String::fromUTF8("觸發 TRIGGER"),
+                              trigBox.withHeight(20.0f),
+                              wuxing::makeCjkFont(12.5f, true),
+                              juce::Colour(0xFFFFF6B8), juce::Colour(0xFFFFC135),
+                              juce::Colour(0xFF3E0603), 1.0f);
+
+    const auto modeBox = juce::Rectangle<float>(424.0f, 474.0f, 196.0f, 60.0f);
+    g.setColour(juce::Colour(0xB84A0B07));
+    g.fillRoundedRectangle(modeBox, 9.0f);
+    g.setColour(juce::Colour(0xFFFFD86B));
+    g.drawRoundedRectangle(modeBox, 9.0f, 1.5f);
+    wuxing::drawElderMemeText(g,
+                              juce::String::fromUTF8("發聲 VOICE MODE"),
+                              modeBox.withHeight(20.0f),
+                              wuxing::makeCjkFont(12.5f, true),
+                              juce::Colour(0xFFFFF6B8), juce::Colour(0xFFFFC135),
+                              juce::Colour(0xFF3E0603), 1.0f);
+
+    // Status Jewel LED next to Bypass button
     const bool active = !cachedBypass;
     const bool talking = processor.uiGateOpen.load(std::memory_order_relaxed);
-    const auto ledCenter = juce::Point<float>(566.0f, 438.0f);
-    const float ledR = 11.0f;
-
+    const auto ledCenter = juce::Point<float>(348.0f, 557.0f);
+    const float ledR = 9.0f;
     if (active)
     {
         g.setColour((talking ? juce::Colour(0xFFFFF066) : juce::Colour(0xFFFF3A1E)).withAlpha(0.55f));
@@ -299,10 +359,10 @@ void WuXingAudioProcessorEditor::paint(juce::Graphics& g)
                        : juce::Colour(0xFF3A1D19));
     g.fillEllipse(ledCenter.x - ledR, ledCenter.y - ledR, ledR * 2.0f, ledR * 2.0f);
     g.setColour(juce::Colour(0xFFFFE58A));
-    g.drawEllipse(ledCenter.x - ledR, ledCenter.y - ledR, ledR * 2.0f, ledR * 2.0f, 2.0f);
+    g.drawEllipse(ledCenter.x - ledR, ledCenter.y - ledR, ledR * 2.0f, ledR * 2.0f, 1.8f);
 
-    // 5. Footer Dynamic 長輩圖 Blessing Banner (changes with 金木水火土!)
-    const auto footer = juce::Rectangle<float>(166.0f, 558.0f, bounds.getWidth() - 332.0f, 36.0f);
+    // Footer Dynamic 長輩圖 Blessing Banner
+    const auto footer = juce::Rectangle<float>(182.0f, 590.0f, bounds.getWidth() - 364.0f, 36.0f);
     g.setColour(juce::Colour(0xD8660C08));
     g.fillRoundedRectangle(footer, 10.0f);
     g.setColour(juce::Colour(theme.glowArgb));
@@ -315,7 +375,7 @@ void WuXingAudioProcessorEditor::paint(juce::Graphics& g)
                         + juce::String::fromUTF8(" ✨");
 
     wuxing::drawElderMemeText(g, blessing, footer,
-                              wuxing::makeCjkFont(18.0f, true),
+                              wuxing::makeCjkFont(17.5f, true),
                               juce::Colour(0xFFFFFFFF),
                               juce::Colour(theme.glowArgb),
                               juce::Colour(0xFF3D0603),

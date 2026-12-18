@@ -7,14 +7,17 @@ WuXingAudioProcessor::WuXingAudioProcessor()
                          .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       apvts(*this, nullptr, "WuXingState", createParameterLayout())
 {
-    inputGainParam = apvts.getRawParameterValue("inputGain");
-    outputVolParam = apvts.getRawParameterValue("outputVol");
-    elementParam   = apvts.getRawParameterValue("element");
-    modeParam      = apvts.getRawParameterValue("mode");
-    speedParam     = apvts.getRawParameterValue("speed");
-    echoParam      = apvts.getRawParameterValue("echo");
-    dryWetParam    = apvts.getRawParameterValue("dryWet");
-    bypassParam    = apvts.getRawParameterValue("bypass");
+    inputGainParam   = apvts.getRawParameterValue("inputGain");
+    outputVolParam   = apvts.getRawParameterValue("outputVol");
+    elementParam     = apvts.getRawParameterValue("element");
+    modeParam        = apvts.getRawParameterValue("mode");
+    speedParam       = apvts.getRawParameterValue("speed");
+    echoParam        = apvts.getRawParameterValue("echo");
+    dryWetParam      = apvts.getRawParameterValue("dryWet");
+    bypassParam      = apvts.getRawParameterValue("bypass");
+    autoModeParam    = apvts.getRawParameterValue("autoMode");
+    sensitivityParam = apvts.getRawParameterValue("sensitivity");
+    wordModeParam    = apvts.getRawParameterValue("wordMode");
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout WuXingAudioProcessor::createParameterLayout()
@@ -79,6 +82,27 @@ juce::AudioProcessorValueTreeState::ParameterLayout WuXingAudioProcessor::create
         "Bypass",
         false));
 
+    params.push_back(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID { "autoMode", 1 },
+        "Auto Attack Mode",
+        false));
+
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID { "sensitivity", 1 },
+        "Sensitivity",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.005f),
+        0.55f));
+
+    params.push_back(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID { "wordMode", 1 },
+        "Word Mode",
+        juce::StringArray {
+            juce::String::fromUTF8("指定 Selected"),
+            juce::String::fromUTF8("順序 金木水火土"),
+            juce::String::fromUTF8("隨機 Random")
+        },
+        0));
+
     return { params.begin(), params.end() };
 }
 
@@ -117,7 +141,6 @@ void WuXingAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     if (numSamples <= 0 || totalNumOutputChannels <= 0)
         return;
 
-    // Mono guitar input into stereo DAW track: duplicate left into right before processing
     if (totalNumInputChannels == 1 && totalNumOutputChannels >= 2)
         buffer.copyFrom(1, 0, buffer, 0, 0, numSamples);
 
@@ -130,6 +153,9 @@ void WuXingAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     params.echo        = echoParam->load();
     params.dryWet      = dryWetParam->load();
     params.bypassed    = (bypassParam->load() > 0.5f);
+    params.autoMode    = (autoModeParam->load() > 0.5f);
+    params.sensitivity = sensitivityParam->load();
+    params.wordMode    = static_cast<wuxing::WordOrderMode>(juce::jlimit(0, 2, static_cast<int>(std::lround(wordModeParam->load()))));
 
     float* left  = buffer.getWritePointer(0);
     float* right = (totalNumOutputChannels >= 2) ? buffer.getWritePointer(1) : nullptr;
@@ -141,6 +167,7 @@ void WuXingAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     uiSyllablePhase.store(snap.syllablePhase, std::memory_order_relaxed);
     uiGateOpen.store(snap.gateOpen, std::memory_order_relaxed);
     uiTrackedPitchHz.store(snap.trackedPitchHz, std::memory_order_relaxed);
+    uiActiveElement.store(snap.activeElement, std::memory_order_relaxed);
 }
 
 juce::AudioProcessorEditor* WuXingAudioProcessor::createEditor()

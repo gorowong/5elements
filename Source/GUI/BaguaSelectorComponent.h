@@ -29,11 +29,13 @@ public:
 
     int getSelectedElement() const { return selectedIndex; }
 
-    void setLiveTelemetry(float level, float phase, bool open)
+    void setLiveTelemetry(float level, float phase, bool open, int activeEl, int orderMode)
     {
         liveLevel = level;
         livePhase = phase;
         gateOpen = open;
+        liveActiveElement = juce::jlimit(0, 4, activeEl);
+        wordOrderMode = juce::jlimit(0, 2, orderMode);
         repaint();
     }
 
@@ -43,7 +45,8 @@ public:
         const auto centre = bounds.getCentre();
         const float R = std::min(bounds.getWidth(), bounds.getHeight()) * 0.5f;
         const auto& themes = getElementThemes();
-        const auto& activeTheme = themes[static_cast<std::size_t>(selectedIndex)];
+        const int displayIdx = (wordOrderMode == 0) ? selectedIndex : liveActiveElement;
+        const auto& activeTheme = themes[static_cast<std::size_t>(displayIdx)];
 
         // 1. Radiant Feng Shui element aura behind the Luopan
         const float pulse = gateOpen ? (0.45f + 0.35f * liveLevel) : 0.28f;
@@ -188,7 +191,7 @@ public:
         for (int i = 0; i < 5; ++i)
         {
             const auto pos = getMedallionCenter(centre, ringR, i);
-            const bool active = (i == selectedIndex);
+            const bool active = (i == displayIdx);
             const auto& th = themes[static_cast<std::size_t>(i)];
 
             if (active)
@@ -237,7 +240,7 @@ public:
             const float a = getElementAngle(i);
             const float r1 = knobR + 3.0f;
             const float r2 = knobR + 8.5f;
-            const bool isSel = (i == selectedIndex);
+            const bool isSel = (i == displayIdx);
             g.setColour(isSel ? juce::Colour(0xFFFFF176) : juce::Colour(0xFFC9983A).withAlpha(0.7f));
             g.drawLine(centre.x + std::cos(a) * r1, centre.y + std::sin(a) * r1,
                        centre.x + std::cos(a) * r2, centre.y + std::sin(a) * r2,
@@ -432,6 +435,8 @@ private:
     }
 
     int selectedIndex = 0;
+    int liveActiveElement = 0;
+    int wordOrderMode = 0;
     float liveLevel = 0.0f;
     float livePhase = 0.0f;
     bool gateOpen = false;
